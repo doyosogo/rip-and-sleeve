@@ -1,0 +1,30 @@
+:root {
+  color-scheme: light;
+  --ink: #2b2435;
+  --paper: #faf5ea;
+  color: var(--ink);
+  background: var(--paper);
+  font: 100%/1.5 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.hero {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding: clamp(3rem, 10vw, 8rem) clamp(1rem, 5vw, 3rem);
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 6rem);
+  line-height: 1.05;
+}
+
+.hero p {
+  max-inline-size: 46ch;
+  margin: 1rem 0 0;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}
