@@ -1,11 +1,48 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url("./assets/dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("./assets/barlow-condensed-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("./assets/barlow-condensed-800.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("./assets/barlow-condensed-900.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --ink: #2b2435;
+  --muted: #655969;
   --paper: #faf5ea;
+  --white: #fffdf7;
+  --line: #dcd1c2;
+  --coral: #ff8769;
+  --peach: #ffdfc1;
+  --display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --text: "DM Sans", system-ui, sans-serif;
+  font: 16px/1.45 var(--text);
   color: var(--ink);
   background: var(--paper);
-  font: 100%/1.5 system-ui, sans-serif;
 }
+
+*, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -19,12 +56,39 @@ body {
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(2rem, 8vw, 6rem);
-  line-height: 1.05;
+  font: 900 clamp(3.3rem, 6.38vw, 6.1rem)/.84 var(--display);
+  letter-spacing: -.035em;
+}
+
+.hero h1 em {
+  color: #a33624;
+  font-style: normal;
 }
 
 .hero p {
   max-inline-size: 46ch;
   margin: 1rem 0 0;
-  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-size: 1.02rem;
+}
+
+@media (max-width: 1000px) {
+  .hero h1 {
+    font-size: clamp(3.2rem, 6.9vw, 5.1rem);
+  }
+}
+
+@media (max-width: 760px) {
+  .hero h1 {
+    font-size: clamp(3rem, 10vw, 5.1rem);
+  }
+}
+
+@media (max-width: 470px) {
+  .hero h1 {
+    font-size: clamp(2.75rem, 11.7vw, 3.6rem);
+  }
+
+  .hero p {
+    font-size: .93rem;
+  }
 }
