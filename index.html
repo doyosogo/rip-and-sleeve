@@ -107,8 +107,61 @@
         </div>
       </section>
     </section>
-    <section class="route-placeholder" data-route="collection" aria-labelledby="collection-title" hidden>
-      <h1 id="collection-title">Collection</h1>
+    <section data-route="collection" aria-labelledby="collection-title" hidden>
+      <div class="page-banner skin-lilac">
+        <div>
+          <h1 id="collection-title" tabindex="-1">Your collection</h1>
+          <p>Every pull has a place.</p>
+        </div>
+        <div class="summary" hidden>
+          <span><b id="collection-total">0</b> total cards</span>
+          <span><b id="collection-unique">0</b> unique cards</span>
+          <span><b id="collection-opened">0</b> packs opened</span>
+        </div>
+      </div>
+      <p class="collection-loading" role="status">Loading your collection…</p>
+      <div class="empty-state collection-unavailable" hidden>
+        <div class="empty-symbol" aria-hidden="true">✦</div>
+        <h2>Collection unavailable</h2>
+        <p>This browser needs to allow local storage to save your pulls.</p>
+      </div>
+      <div class="empty-state collection-empty" hidden>
+        <div class="empty-symbol" aria-hidden="true">✸</div>
+        <h2>Nothing in your collection yet</h2>
+        <p>Open your first pack to start collecting cards.</p>
+        <a class="button button-coral browse-packs" href="#shop">Browse packs</a>
+      </div>
+      <div class="collection-content" hidden>
+        <div class="collection-controls">
+          <label class="search">
+            <span class="search-icon" aria-hidden="true"></span>
+            <input id="card-search" type="search" placeholder="Search cards" aria-label="Search cards" autocomplete="off">
+          </label>
+          <label class="inline-select">
+            <select id="card-type" aria-label="Card type"><option value="">All types</option></select>
+          </label>
+          <label class="inline-select">
+            <select id="card-rarity" aria-label="Card rarity"><option value="">All rarities</option></select>
+          </label>
+          <label class="inline-select">
+            <select id="card-sort" aria-label="Sort collection">
+              <option value="name">Name A–Z</option>
+              <option value="name-desc">Name Z–A</option>
+              <option value="rarity">Group by rarity</option>
+              <option value="number">Card number</option>
+            </select>
+          </label>
+        </div>
+        <div class="card-grid"></div>
+        <div class="shelf-empty collection-no-match" hidden>
+          <p>No cards match those filters.</p>
+          <button class="button" type="button">Clear filters</button>
+        </div>
+        <div class="results-footer collection-results">
+          <span class="results-count" role="status"></span>
+          <button class="button collection-more" type="button" hidden>Show more cards</button>
+        </div>
+      </div>
     </section>
     <section class="route-placeholder" data-route="binders" aria-labelledby="binders-title" hidden>
       <h1 id="binders-title">Binders</h1>

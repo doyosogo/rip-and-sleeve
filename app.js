@@ -206,7 +206,9 @@ async function loadCatalogue() {
     if (!response.ok) throw new Error('Catalogue request failed');
 
     catalogue = await response.json();
+    setNames = new Map(catalogue.map(set => [set.id, set.name]));
     updateShelf();
+    updateCollectionResults();
     searchInput.closest('label').hidden = false;
     document.querySelector('.shop-controls').hidden = false;
     resultsFooter.hidden = false;
@@ -303,14 +305,18 @@ for (const option of fundsOptions) {
 async function initialiseStorage() {
   try {
     const store = await createStore();
-    const { wallet } = await store.snapshot();
+    const { wallet, cards } = await store.snapshot();
+    ownedCards = new Map(cards.map(card => [card.key, card]));
     walletStore = store;
+    updateCollection(wallet.opened);
     renderBalance(wallet.balance);
     addFundsButton.disabled = false;
     openPackButton.disabled = false;
   } catch (error) {
     headerBalance.textContent = '–';
     headerBalance.title = 'Saved play balance unavailable';
+    collectionLoading.hidden = true;
+    collectionView.querySelector('.collection-unavailable').hidden = false;
     console.warn('Could not read browser-local storage.', error);
   }
 }
@@ -370,6 +376,8 @@ async function purchasePack() {
     failureMessage = 'Couldn’t save this pack. Please try again.';
     const saved = await walletStore.buyPack(cost, pulls);
     renderBalance(saved.wallet.balance);
+    for (const [key, card] of saved.cards) ownedCards.set(key, card);
+    updateCollection(saved.wallet.opened);
     receipt = { set, pulls, owned: saved.cards, revealed: 0 };
   } catch (error) {
     if (error.code === 'insufficient-funds') {
@@ -414,6 +422,17 @@ function cardFace(card) {
   </span>`;
 }
 
+function cardTile(card, index, showCount = false) {
+  const count = showCount ? ', ' + card.count + ' owned' : '';
+  return `<button type="button" class="card-tile" data-card-index="${index}"
+    aria-label="${escapeHTML(card.name)}, ${escapeHTML(card.rarity)}, ${finishNames[card.finish]}${count}">
+    ${cardFace(card)}
+    <span class="card-caption">
+      <span>${escapeHTML(card.rarity)}</span>${showCount ? `<span>×${card.count}</span>` : ''}
+    </span>
+  </button>`;
+}
+
 function showReveal(focusIndex) {
   const { set, pulls, revealed } = receipt;
   const complete = revealed === pulls.length;
@@ -426,13 +445,7 @@ function showReveal(focusIndex) {
   if (complete) {
     packReveal.innerHTML = `
       <p class="dialog-intro">${escapeHTML(set.name)} · ${pulls.length} cards saved to your collection</p>
-      <div class="reveal-grid">${pulls.map((card, index) => `
-        <button type="button" class="card-tile" data-pull="${index}"
-          aria-label="${escapeHTML(card.name)}, ${escapeHTML(card.rarity)}, ${finishNames[card.finish]}">
-          ${cardFace(card)}
-          <span class="card-caption">${escapeHTML(card.rarity)}</span>
-        </button>`).join('')}
-      </div>
+      <div class="reveal-grid">${pulls.map((card, index) => cardTile(card, index)).join('')}</div>
       <div class="dialog-actions">
         <button type="button" class="button" data-reveal="another">Open another</button>
         <button type="button" class="button button-coral" data-reveal="collection">View collection</button>
@@ -458,7 +471,7 @@ function showReveal(focusIndex) {
 
   packDialog.scrollTop = 0;
   const target = focusIndex !== undefined
-    ? packReveal.querySelector(`[data-pull="${focusIndex}"]`)
+    ? packReveal.querySelector(`[data-card-index="${focusIndex}"]`)
     : complete ? dialogTitle : packReveal.querySelector('.card-back');
   target.focus();
 }
@@ -472,30 +485,33 @@ function sourceURL(url) {
   }
 }
 
-function showPullDetails(index) {
-  const card = receipt.pulls[index];
-  const setName = card.setId === 'sve' ? 'Basic Energy' : receipt.set.name;
+function showCardDetails(card, count, pullIndex) {
+  const nameOfSet = setName(card.setId);
   const art = sourceURL(card.art);
   dialogTitle.textContent = card.name;
   packDialog.classList.remove('dialog-reveal');
+  packDetails.hidden = true;
+  packReveal.hidden = false;
+  packError.textContent = '';
   packReveal.innerHTML = `
     <div class="card-detail">
       <div>${cardFace(card)}</div>
       <div class="card-detail-copy">
-        <p class="dialog-intro">${escapeHTML(setName)}</p>
+        <p class="dialog-intro">${escapeHTML(nameOfSet)}</p>
         <dl>
           <div><dt>Card number</dt><dd>${escapeHTML(card.number)}</dd></div>
           <div><dt>Type</dt><dd>${escapeHTML(card.type)}</dd></div>
           <div><dt>Rarity</dt><dd>${escapeHTML(card.rarity)}</dd></div>
           <div><dt>Finish</dt><dd>${finishNames[card.finish]}</dd></div>
-          <div><dt>Owned</dt><dd>${receipt.owned.get(card.key).count}</dd></div>
+          <div><dt>Owned</dt><dd>${count}</dd></div>
         </dl>
         ${art ? `<a class="button button-ink" href="${escapeHTML(art)}" target="_blank" rel="noopener noreferrer">View original card</a>` : ''}
       </div>
     </div>
-    <div class="dialog-actions">
-      <button type="button" class="button" data-reveal="back" data-index="${index}">Back to pulls</button>
-    </div>`;
+    ${pullIndex === undefined ? '' : `<div class="dialog-actions">
+      <button type="button" class="button" data-reveal="back" data-index="${pullIndex}">Back to pulls</button>
+    </div>`}`;
+  if (!packDialog.open) packDialog.showModal();
   packDialog.scrollTop = 0;
   dialogTitle.focus({ preventScroll: true });
 }
@@ -521,7 +537,6 @@ packReveal.addEventListener('click', (event) => {
       break;
     case 'collection': {
       const heading = document.getElementById('collection-title');
-      heading.tabIndex = -1;
       packDialog.close();
       location.hash = 'collection';
       renderRoute();
@@ -529,8 +544,121 @@ packReveal.addEventListener('click', (event) => {
       break;
     }
     default:
-      if (control.dataset.pull !== undefined) showPullDetails(Number(control.dataset.pull));
+      if (control.dataset.cardIndex !== undefined) {
+        const index = Number(control.dataset.cardIndex);
+        const card = receipt.pulls[index];
+        showCardDetails(card, receipt.owned.get(card.key).count, index);
+      }
   }
+});
+
+const collectionView = document.querySelector('[data-route="collection"]');
+const collectionLoading = collectionView.querySelector('.collection-loading');
+const collectionContent = collectionView.querySelector('.collection-content');
+const collectionGrid = collectionView.querySelector('.card-grid');
+const collectionNoMatch = collectionView.querySelector('.collection-no-match');
+const collectionFooter = collectionView.querySelector('.collection-results');
+const collectionMore = collectionView.querySelector('.collection-more');
+const cardSearch = document.getElementById('card-search');
+const cardType = document.getElementById('card-type');
+const cardRarity = document.getElementById('card-rarity');
+const cardSort = document.getElementById('card-sort');
+
+const collectionPageSize = 30;
+const compare = collator.compare;
+const cardSorts = {
+  name: (a, b) => compare(a.name, b.name) || compare(a.number, b.number) || compare(a.finish, b.finish),
+  'name-desc': (a, b) => compare(b.name, a.name) || compare(a.number, b.number) || compare(a.finish, b.finish),
+  rarity: (a, b) => compare(a.rarity, b.rarity) || compare(a.name, b.name),
+  number: (a, b) => compare(a.number, b.number) || compare(a.name, b.name),
+};
+let ownedCards = new Map();
+let setNames = new Map();
+let matchingCards = [];
+let cardsShown = 0;
+let collectionLimit = collectionPageSize;
+
+function setName(id) {
+  return setNames.get(id) ?? (id === 'sve' ? 'Basic Energy' : 'Pokémon TCG');
+}
+
+function populateFilter(select, cards, field) {
+  const selected = select.value;
+  const values = [...new Set(cards.map(card => card[field]))].sort(compare);
+  select.replaceChildren(select.options[0], ...values.map(value => new Option(value, value)));
+  if (values.includes(selected)) select.value = selected;
+}
+
+function updateCollection(opened) {
+  const cards = [...ownedCards.values()];
+  document.getElementById('collection-total').textContent = cards.reduce((total, card) => total + card.count, 0);
+  document.getElementById('collection-unique').textContent = new Set(cards.map(card => card.id)).size;
+  document.getElementById('collection-opened').textContent = opened;
+  collectionView.querySelector('.summary').hidden = false;
+  collectionLoading.hidden = true;
+  collectionView.querySelector('.collection-empty').hidden = cards.length > 0;
+  collectionContent.hidden = cards.length === 0;
+  populateFilter(cardType, cards, 'type');
+  populateFilter(cardRarity, cards, 'rarity');
+  updateCollectionResults();
+}
+
+function appendCollectionPage() {
+  const start = cardsShown;
+  const page = matchingCards.slice(start, collectionLimit);
+  collectionGrid.insertAdjacentHTML('beforeend', page.map((card, offset) =>
+    cardTile(card, start + offset, true)
+  ).join(''));
+  cardsShown += page.length;
+  collectionFooter.querySelector('.results-count').textContent = `${cardsShown} of ${matchingCards.length} card variants`;
+  collectionMore.hidden = cardsShown >= matchingCards.length;
+  return collectionGrid.children[start];
+}
+
+function updateCollectionResults() {
+  const query = searchKey(cardSearch.value);
+  matchingCards = [...ownedCards.values()].filter(card =>
+    (!cardType.value || card.type === cardType.value) &&
+    (!cardRarity.value || card.rarity === cardRarity.value) &&
+    searchKey(`${card.name} ${setName(card.setId)} ${card.number}`).includes(query)
+  ).sort(cardSorts[cardSort.value]);
+
+  collectionNoMatch.hidden = matchingCards.length > 0;
+  collectionFooter.hidden = matchingCards.length === 0;
+  collectionGrid.replaceChildren();
+  cardsShown = 0;
+  appendCollectionPage();
+}
+
+function resetCollectionPage() {
+  collectionLimit = collectionPageSize;
+  updateCollectionResults();
+}
+
+cardSearch.addEventListener('input', resetCollectionPage);
+for (const select of [cardType, cardRarity, cardSort]) {
+  select.addEventListener('change', resetCollectionPage);
+}
+
+collectionNoMatch.querySelector('button').addEventListener('click', () => {
+  cardSearch.value = '';
+  cardType.value = '';
+  cardRarity.value = '';
+  resetCollectionPage();
+  cardSearch.focus();
+});
+
+collectionMore.addEventListener('click', () => {
+  collectionLimit += collectionPageSize;
+  appendCollectionPage()?.focus();
+});
+
+collectionGrid.addEventListener('click', (event) => {
+  const tile = event.target.closest('.card-tile');
+  if (!tile) return;
+  const card = matchingCards[Number(tile.dataset.cardIndex)];
+  originatingTile = tile;
+  showCardDetails(card, card.count);
 });
 
 initialiseStorage();
