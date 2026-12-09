@@ -2,14 +2,58 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>RIP AND SLEEVE · Pokémon Pack Simulator</title>
+  <link rel="icon" href="./assets/favicon.png">
+  <script src="./app.js" defer></script>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main class="hero">
-    <h1>RIP A PACK.<br><em>FIND A HIT.</em></h1>
-    <p>Crack open vintage and modern boosters, then tuck your pulls into a binder of your own.</p>
+  <header class="site-header">
+    <div class="topbar shell">
+      <a class="wordmark" href="#shop" aria-label="RIP AND SLEEVE pack shop">
+        <span class="brand-mark" aria-hidden="true">✷</span>
+        <span>RIP AND SLEEVE</span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link" href="#shop" aria-current="page">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1.5"/><path d="M5 7h14M5 17h14m-7-7v4m-2-2h4"/></svg>
+          Pack shop
+        </a>
+        <a class="nav-link" href="#collection">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Collection
+        </a>
+        <a class="nav-link" href="#binders">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18m3-13h5m-5 4h5"/></svg>
+          Binders
+        </a>
+      </nav>
+      <div class="wallet">
+        <div class="wallet-balance">
+          <span class="wallet-label">PLAY BALANCE</span>
+          <span id="balance">$0.00</span>
+        </div>
+        <button type="button" class="button button-ink add-funds" disabled>
+          <span class="plus" aria-hidden="true">+</span><span>Add funds</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="hero" data-route="shop" aria-labelledby="shop-title">
+      <h1 id="shop-title">RIP A PACK.<br><em>FIND A HIT.</em></h1>
+      <p>Crack open vintage and modern boosters, then tuck your pulls into a binder of your own.</p>
+    </section>
+    <section class="hero" data-route="collection" aria-labelledby="collection-title" hidden>
+      <h1 id="collection-title">Collection</h1>
+    </section>
+    <section class="hero" data-route="binders" aria-labelledby="binders-title" hidden>
+      <h1 id="binders-title">Binders</h1>
+    </section>
   </main>
 </body>
 </html>

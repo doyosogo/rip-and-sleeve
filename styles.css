@@ -48,6 +48,87 @@ body {
   margin: 0;
 }
 
+.site-header { background: var(--paper); border-bottom: 1px solid var(--line); }
+.topbar {
+  min-height: 76px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 18px;
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  font: 900 2rem/.9 var(--display);
+  text-decoration: none;
+  white-space: nowrap;
+  letter-spacing: -.035em;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  font: 700 1.8rem/1 var(--text);
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--coral);
+  transform: rotate(-7deg);
+}
+.main-nav { display: flex; align-items: center; gap: 5px; }
+.nav-link {
+  text-decoration: none;
+  padding: .55rem .78rem;
+  min-height: 43px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: .9rem;
+  font-weight: 650;
+  border: 1px solid transparent;
+  color: var(--muted);
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.nav-link .icon { width: 19px; height: 19px; }
+.nav-link[aria-current="page"] { background: #f0e5f8; color: var(--ink); border-color: #cec1d9; }
+.nav-link:hover { color: var(--ink); background: #f1e8da; }
+.wallet { display: flex; gap: 12px; align-items: center; justify-self: end; }
+.wallet-balance { display: grid; justify-items: end; line-height: 1.1; }
+.wallet-label { color: var(--muted); font-size: .62rem; font-weight: 800; letter-spacing: .085em; }
+#balance { white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; }
+.plus { font-size: 1.25rem; line-height: .85; }
+
+.button {
+  display: inline-flex;
+  min-height: 43px;
+  padding: .55rem .92rem;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: .9rem;
+  font-weight: 750;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.button-ink { color: #fff8ec; background: var(--ink); box-shadow: 2px 2px 0 #a598a5; }
+
+.shell { width: min(100% - 5rem, 1240px); margin-inline: auto; }
+.icon { flex: 0 0 auto; }
+button { font-family: inherit; }
+button:disabled { opacity: .52; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid #7252b6; outline-offset: 4px; }
+.nav-link[aria-current="page"]:hover { background: #f0e5f8; }
+
 .hero {
   max-inline-size: 64rem;
   margin-inline: auto;
@@ -72,12 +153,36 @@ body {
 }
 
 @media (max-width: 1000px) {
+  .shell { width: min(100% - 3rem, 1240px); }
+
   .hero h1 {
     font-size: clamp(3.2rem, 6.9vw, 5.1rem);
   }
 }
 
 @media (max-width: 760px) {
+  .shell { width: calc(100% - 2rem); }
+  body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .topbar { grid-template-columns: 1fr auto; min-height: 62px; gap: 8px; }
+  .wordmark { font-size: 1.48rem; gap: 6px; }
+  .brand-mark { width: 31px; height: 31px; font-size: 1.47rem; }
+  .wallet { gap: 7px; }
+  .add-funds { padding-inline: .55rem; min-height: 39px; font-size: .8rem; }
+  .wallet-balance { font-size: .89rem; }
+  .wallet-label { font-size: .58rem; }
+  .main-nav {
+    position: fixed;
+    z-index: 5;
+    inset: auto 0 0;
+    padding: 5px .65rem calc(5px + env(safe-area-inset-bottom));
+    background: var(--paper);
+    border-top: 1px solid #bcafbb;
+    justify-content: center;
+    box-shadow: 0 -4px 16px #2b243511;
+  }
+  .nav-link { flex: 1 1 0; max-width: 170px; flex-direction: column; gap: 3px; min-height: 51px; padding: .22rem .25rem; font-size: .81rem; }
+  .nav-link .icon { width: 20px; height: 20px; }
+
   .hero h1 {
     font-size: clamp(3rem, 10vw, 5.1rem);
   }
@@ -91,4 +196,14 @@ body {
   .hero p {
     font-size: .93rem;
   }
+}
+
+@media (max-width: 400px) {
+  .topbar { gap: 4px; }
+  .wordmark { font-size: 1.18rem; gap: 5px; }
+  .brand-mark { width: 26px; height: 26px; font-size: 1.26rem; }
+  .wallet { gap: 5px; }
+  .wallet-label { letter-spacing: .04em; }
+  .add-funds { padding-inline: .43rem; }
+  .add-funds .plus { display: none; }
 }
