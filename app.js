@@ -1,4 +1,5 @@
 import { hasBonusEnergy, packSize, priceFor } from './packs.js';
+import { createStore } from './storage.js';
 
 const navLinks = [...document.querySelectorAll('.main-nav a')];
 const views = [...document.querySelectorAll('[data-route]')];
@@ -201,3 +202,19 @@ retryButton.addEventListener('click', () => {
 });
 
 loadCatalogue();
+
+async function initialiseStorage() {
+  const balance = document.getElementById('balance');
+
+  try {
+    const store = await createStore();
+    const { wallet } = await store.snapshot();
+    balance.textContent = formatPrice(wallet.balance);
+  } catch (error) {
+    balance.textContent = '–';
+    balance.title = 'Saved play balance unavailable';
+    console.warn('Could not read browser-local storage.', error);
+  }
+}
+
+initialiseStorage();
