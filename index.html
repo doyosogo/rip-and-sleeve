@@ -175,6 +175,30 @@
       <p class="collection-loading" role="status">Loading your binders…</p>
     </section>
   </main>
+  <footer class="site-footer shell">
+    <span class="footer-brand">RIP AND SLEEVE <span aria-hidden="true">✦</span></span>
+    <span>Unofficial Pokémon fan simulator · Play funds only</span>
+    <button class="text-button about-trigger" type="button" aria-haspopup="dialog">About &amp; sources</button>
+  </footer>
+  <dialog class="dialog dialog-about" id="about-dialog" aria-labelledby="about-title">
+    <div class="dialog-pane">
+      <div class="dialog-heading">
+        <h2 id="about-title" tabindex="-1">About RIP AND SLEEVE</h2>
+        <button class="button dialog-close" type="button" aria-label="Close">
+          <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p>RIP AND SLEEVE is an unofficial Pokémon pack simulator. All funds are fictional. Your play balance, pulls and binders are saved in this browser for this site.</p>
+      <h3>Pack prices</h3>
+      <p>Current-year packs are $7.00. An older pack adds $0.70 for each year since its English release.</p>
+      <p id="about-price-example"></p>
+      <h3>Catalogue and pull rates</h3>
+      <p>Explore English physical booster sets. Card numbers, names and rarities come from public catalogues. Pack recipes use estimated pull rates. The pack shelf shows the main card count. Supported packs also include a separate Basic Energy pull.</p>
+      <p>Open a card’s details to find its original scan.</p>
+      <a class="text-button" href="./data/SOURCES.txt" target="_blank" rel="noopener noreferrer">Catalogue sources and scope</a>
+    </div>
+  </dialog>
   <dialog class="dialog" id="pack-dialog" aria-labelledby="pack-dialog-title">
     <div class="dialog-pane">
       <div class="dialog-heading">

@@ -1198,6 +1198,20 @@ retryStorage.addEventListener('click', async () => {
   }
 });
 
+const aboutTrigger = document.querySelector('.about-trigger');
+const aboutDialog = document.getElementById('about-dialog');
+
+aboutTrigger.addEventListener('click', () => {
+  document.getElementById('about-price-example').textContent =
+    `For example, a 2020 pack costs ${formatPrice(boosterPrice({ year: 2020 }))} in ${pricingYear}.`;
+  aboutDialog.showModal();
+  aboutDialog.scrollTop = 0;
+  document.getElementById('about-title').focus({ preventScroll: true });
+});
+
+aboutDialog.querySelector('.dialog-close').addEventListener('click', () => aboutDialog.close());
+aboutDialog.addEventListener('close', () => aboutTrigger.focus({ preventScroll: true }));
+
 renderRoute();
 loadCatalogue();
 refreshSavedState();

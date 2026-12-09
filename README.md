@@ -1,11 +1,64 @@
 # RIP AND SLEEVE
 
-## Preview locally
+RIP AND SLEEVE is an unofficial Pokémon booster simulator for desktop and mobile. Browse and filter 159 English booster pools, add fictional play funds, open packs, and reveal your pulls one at a time or all at once. Search your collection, browse automatic nine-pocket set binders, and create custom binders from your owned cards.
 
-Run this command from the project directory.
+## Screenshots
+
+![Desktop pack shop showing the illustrated hero, search and filters, and featured booster tiles](docs/screenshots/01-pack-shop.png)
+
+*Pack shop. Browse featured boosters or narrow the shelf with search and filters.*
+
+![Paldean Fates reveal dialog showing the booster wrapper, a face-down card, and reveal controls](docs/screenshots/02-pack-reveal.png)
+
+*Pack reveal. Flip one card at a time or reveal the whole pack.*
+
+![Collection screen showing saved cards, owned quantities, and search and sort controls](docs/screenshots/03-collection.png)
+
+*Collection. Browse saved pulls by name, type, rarity, or collector number.*
+
+![Paldean Fates set binder with nine filled pockets and page controls](docs/screenshots/04-binder.png)
+
+*Set binder. See your completion count and browse cards in collector-number order.*
+
+![Mobile pack shop with stacked hero artwork, shelf filters, and fixed bottom navigation](docs/screenshots/05-mobile.png)
+
+*Mobile pack shop. The bottom bar keeps Pack shop, Collection, and Binders within reach.*
+
+## Run locally
+
+Run this command from the repository root.
 
 ```bash
 python3 -m http.server 8001 --bind 127.0.0.1
 ```
 
-[Open RIP AND SLEEVE in your browser](http://127.0.0.1:8001/). Press **Control+C** in the preview terminal to stop the server.
+Open [RIP AND SLEEVE on port 8001](http://127.0.0.1:8001/). Press **Control+C** to stop the server. The static site uses HTML, CSS, JavaScript modules, and bundled JSON. It runs directly over HTTP with its bundled fonts and artwork.
+
+## Play funds, packs, and saves
+
+- The wallet starts at $0. Top up by $20, $50, or $100 in fictional funds.
+- A pack costs $7.00 plus $0.70 for each year since its English release. Current-year and future-dated releases cost $7.00. In 2026, a 2020 pack costs $11.20 and 1999 Base Set costs $25.90.
+- Booster recipes use era-specific slots and estimated pull rates. Supported boosters include a Basic Energy pull outside the advertised count. Card details link to the original scan when available.
+- Each owned finish has its own quantity. Set binders count a card ID once toward completion. Custom binders use the selected order.
+- IndexedDB saves the wallet, collection, and custom binders for the current browser profile and origin. Tabs at the same origin share the save. A different protocol, host, port, browser profile, or device uses a separate save. Clearing this site's browser data removes its save.
+
+## Catalogue and sources
+
+The bundled snapshot covers 159 English physical booster pools from Base Set in January 1999 through Mega Evolution—Delta Reign in November 2026. It includes main and special expansions, POP Series, Play! Pokémon Prize Packs, and selected promotional packs. The catalogue index lists each set, and separate JSON files hold its card pool and the shared Basic Energy pool. [Full scope and source credits](data/SOURCES.txt)
+
+### Rebuild the catalogue
+
+1. Download and extract the Pokémon TCG Data snapshot pinned in the [source credits](data/SOURCES.txt).
+2. Pass the extracted snapshot directory to the builder from the repository root. The builder reads `tools/booster-supplements.json` and writes the index and pools into `data/` by default.
+
+```bash
+python3 tools/build_catalog.py /path/to/extracted/pokemon-tcg-data
+```
+
+Use `--output /path/to/output` to write the generated files elsewhere.
+
+## GitHub Pages
+
+After review and push, set the repository's Pages source to **Deploy from a branch**, then select **main** and **/ (root)**. The root `.nojekyll` file serves the static files directly, and relative URLs work under `/rip-and-sleeve/`. [GitHub Pages publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+Pokémon names and marks belong to their respective owners.
