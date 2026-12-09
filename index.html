@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#content">Skip to content</a>
   <header class="site-header">
     <div class="topbar shell">
       <a class="wordmark" href="#shop" aria-label="RIP AND SLEEVE pack shop">
@@ -43,7 +44,7 @@
       </div>
     </div>
   </header>
-  <main class="shell">
+  <main class="shell" id="content" tabindex="-1">
     <div class="storage-notice" hidden>
       <p role="status"></p>
       <button class="button" type="button">Retry storage</button>
@@ -52,7 +53,7 @@
       <div class="hero">
         <div class="hero-copy">
           <p class="eyebrow"><span class="eyebrow-star" aria-hidden="true">✦</span> POKÉMON PACK SIMULATOR</p>
-          <h1 id="shop-title">RIP A PACK.<br><em>FIND A HIT.</em></h1>
+          <h1 id="shop-title" tabindex="-1">RIP A PACK.<br><em>FIND A HIT.</em></h1>
           <p>Crack open vintage and modern boosters, then tuck your pulls into a binder of your own.</p>
           <button type="button" class="button button-coral hero-action" aria-controls="shelf-title">
             <span aria-hidden="true">✷</span> Explore packs

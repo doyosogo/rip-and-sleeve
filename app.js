@@ -26,6 +26,12 @@ function renderRoute() {
   if (route === 'binders') renderBinders();
 }
 
+const mainContent = document.getElementById('content');
+document.querySelector('.skip-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  mainContent.focus();
+});
+
 const shelfHeading = document.getElementById('shelf-title');
 
 document.querySelector('.hero-action').addEventListener('click', () => {
@@ -88,6 +94,7 @@ function renderPackTile(set) {
   tile.classList.add('skin-' + setSkin(id));
   tile.querySelector('.ticket-year').textContent = year;
   tile.querySelector('.wrapper-title').textContent = name;
+  tile.querySelector('.wrapper').classList.toggle('wrapper-long-title', name.length > 24);
   tile.querySelector('.wrapper-date').textContent = year;
   tile.querySelector('.pack-tile-title').textContent = name;
   tile.querySelector('.pack-meta').textContent = series;
@@ -131,7 +138,7 @@ packDialog.addEventListener('cancel', (event) => {
 });
 packDialog.addEventListener('close', () => {
   if (packDialog.open) return;
-  if (originatingTile?.isConnected) originatingTile.focus({ preventScroll: true });
+  if (originatingTile?.isConnected && !originatingTile.closest('[hidden]')) originatingTile.focus({ preventScroll: true });
   originatingTile = null;
   receipt = null;
 });
@@ -194,8 +201,14 @@ emptyState.querySelector('button').addEventListener('click', () => {
   searchInput.focus();
 });
 
+function focusNewResult(result) {
+  if (!result) return;
+  result.scrollIntoView({ block: 'nearest' });
+  result.focus({ preventScroll: true });
+}
+
 moreButton.addEventListener('click', () => {
-  appendPage()[0]?.focus();
+  focusNewResult(appendPage());
 });
 
 async function loadCatalogue() {
@@ -653,7 +666,7 @@ collectionNoMatch.querySelector('button').addEventListener('click', () => {
 
 collectionMore.addEventListener('click', () => {
   collectionLimit += collectionPageSize;
-  appendCollectionPage()?.focus();
+  focusNewResult(appendCollectionPage());
 });
 
 collectionGrid.addEventListener('click', (event) => {
@@ -853,9 +866,14 @@ bindersView.addEventListener('click', (event) => {
 
 window.addEventListener('hashchange', () => {
   if (binderEditor.open && !writingBinder) binderEditor.close();
-  if (packDialog.open && originatingTile?.closest('[data-route="binders"]')) packDialog.close();
+  if (fundsDialog.open && !addingFunds) fundsDialog.close();
+  if (packDialog.open && !purchasing && !fundsDialog.open) packDialog.close();
   renderRoute();
-  if (!bindersView.hidden) document.getElementById('binders-title').focus();
+
+  if (!document.querySelector('dialog[open]')) {
+    window.scrollTo(0, 0);
+    mainContent.querySelector('[data-route]:not([hidden]) h1').focus({ preventScroll: true });
+  }
 });
 const binderEditor = document.getElementById('binder-editor');
 const binderEditorTitle = document.getElementById('binder-editor-title');
@@ -941,7 +959,7 @@ binderForm.addEventListener('click', (event) => {
     const previous = binderDraft.limit;
     binderDraft.limit += pickerPageSize;
     renderBinderPicker();
-    binderForm.querySelectorAll('.pick-card input')[previous]?.focus();
+    focusNewResult(binderForm.querySelectorAll('.pick-card input')[previous]);
   }
   if (event.target.closest('.delete-text')) {
     binderEditorTitle.textContent = 'Delete binder?';
@@ -1043,7 +1061,10 @@ deleteConfirmation.querySelector('.confirm-delete').addEventListener('click', ()
 
 closeBinderEditor.addEventListener('click', () => binderEditor.close());
 binderEditor.addEventListener('cancel', (event) => {
-  if (writingBinder) event.preventDefault();
+  if (writingBinder || !deleteConfirmation.hidden) event.preventDefault();
+  if (!writingBinder && !deleteConfirmation.hidden) {
+    deleteConfirmation.querySelector('.cancel-delete').click();
+  }
 });
 binderEditor.addEventListener('close', () => {
   if (binderEditor.open) return;
