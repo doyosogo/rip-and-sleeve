@@ -96,5 +96,55 @@ export async function createStore() {
     });
   }
 
-  return { snapshot, addFunds };
+  async function buyPack(cost, pulls) {
+    if (!Number.isSafeInteger(cost) || cost <= 0 || !pulls.length) {
+      throw new RangeError('A purchase requires a positive price and at least one pull.');
+    }
+
+    const counts = new Map();
+    for (const card of pulls) {
+      const count = (counts.get(card.key)?.count ?? 0) + 1;
+      counts.set(card.key, { ...card, count });
+    }
+
+    return transact(['meta', 'cards'], 'readwrite', (transaction, complete, abort) => {
+      const meta = transaction.objectStore('meta');
+      const collection = transaction.objectStore('cards');
+      const request = meta.get('wallet');
+
+      request.onsuccess = () => {
+        const wallet = request.result ?? initialWallet;
+        if (wallet.balance < cost) {
+          const error = new Error('Add more play funds to open this pack.');
+          error.code = 'insufficient-funds';
+          error.balance = wallet.balance;
+          abort(error);
+          return;
+        }
+
+        const next = { ...wallet, balance: wallet.balance - cost, opened: wallet.opened + 1 };
+        const savedCards = new Map();
+        try {
+          meta.put(next);
+          for (const card of counts.values()) {
+            const existing = collection.get(card.key);
+            existing.onsuccess = () => {
+              const saved = { ...card, count: (existing.result?.count ?? 0) + card.count };
+              try {
+                collection.put(saved);
+                savedCards.set(card.key, saved);
+              } catch (error) {
+                abort(error);
+              }
+            };
+          }
+          complete({ wallet: next, cards: savedCards });
+        } catch (error) {
+          abort(error);
+        }
+      };
+    });
+  }
+
+  return { snapshot, addFunds, buyPack };
 }

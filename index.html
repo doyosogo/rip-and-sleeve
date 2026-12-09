@@ -130,9 +130,12 @@
           <p><strong class="pack-dialog-count"></strong><span class="pack-dialog-format"></span></p>
           <p class="quiet">Pull rates are estimates. Your cards go straight into your collection.</p>
           <div class="pack-dialog-price"><span>Pack price</span><strong></strong></div>
-          <button class="button button-coral" type="button" disabled><span aria-hidden="true">✷</span> Open pack</button>
+          <button class="button button-coral open-pack" type="button" disabled><span aria-hidden="true">✷</span> Open pack</button>
         </div>
       </div>
+      <div class="pack-reveal" hidden></div>
+      <p class="dialog-error pack-error" role="alert"></p>
+      <p class="dialog-progress" role="status"></p>
     </div>
   </dialog>
   <dialog class="dialog dialog-funds" id="funds-dialog" aria-labelledby="funds-dialog-title" aria-describedby="funds-intro">
