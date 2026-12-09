@@ -5,8 +5,11 @@ const navLinks = [...document.querySelectorAll('.main-nav a')];
 const views = [...document.querySelectorAll('[data-route]')];
 
 function renderRoute() {
-  const requestedRoute = window.location.hash.slice(1);
+  const [requestedRoute, binderKey] = window.location.hash.slice(1).split('/');
   const route = views.some((view) => view.dataset.route === requestedRoute) ? requestedRoute : 'shop';
+  const nextBinder = route === 'binders' ? binderKey : undefined;
+  if (nextBinder !== activeBinderKey) binderPage = 0;
+  activeBinderKey = nextBinder;
 
   for (const view of views) {
     view.hidden = view.dataset.route !== route;
@@ -19,10 +22,9 @@ function renderRoute() {
       link.removeAttribute('aria-current');
     }
   }
-}
 
-window.addEventListener('hashchange', renderRoute);
-renderRoute();
+  if (route === 'binders') renderBinders();
+}
 
 const shelfHeading = document.getElementById('shelf-title');
 
@@ -198,6 +200,7 @@ moreButton.addEventListener('click', () => {
 
 async function loadCatalogue() {
   retryButton.hidden = true;
+  cataloguePending = true;
   shelfStatus.textContent = 'Loading the pack shelf…';
   packGrid.setAttribute('aria-busy', 'true');
 
@@ -206,7 +209,7 @@ async function loadCatalogue() {
     if (!response.ok) throw new Error('Catalogue request failed');
 
     catalogue = await response.json();
-    setNames = new Map(catalogue.map(set => [set.id, set.name]));
+    setsById = new Map(catalogue.map(set => [set.id, set]));
     updateShelf();
     updateCollectionResults();
     searchInput.closest('label').hidden = false;
@@ -217,6 +220,8 @@ async function loadCatalogue() {
     shelfStatus.textContent = 'Couldn’t load the pack catalog.';
     retryButton.hidden = false;
   } finally {
+    cataloguePending = false;
+    refreshBinders();
     packGrid.setAttribute('aria-busy', 'false');
   }
 }
@@ -226,7 +231,6 @@ retryButton.addEventListener('click', () => {
   loadCatalogue();
 });
 
-loadCatalogue();
 
 const headerBalance = document.getElementById('balance');
 const addFundsButton = document.querySelector('.add-funds');
@@ -317,6 +321,8 @@ async function initialiseStorage() {
     headerBalance.title = 'Saved play balance unavailable';
     collectionLoading.hidden = true;
     collectionView.querySelector('.collection-unavailable').hidden = false;
+    storageUnavailable = true;
+    refreshBinders();
     console.warn('Could not read browser-local storage.', error);
   }
 }
@@ -422,14 +428,14 @@ function cardFace(card) {
   </span>`;
 }
 
-function cardTile(card, index, showCount = false) {
-  const count = showCount ? ', ' + card.count + ' owned' : '';
+function cardTile(card, index, { owned = false, pocket = false } = {}) {
+  const count = owned ? ', ' + card.count + ' owned' : '';
   return `<button type="button" class="card-tile" data-card-index="${index}"
     aria-label="${escapeHTML(card.name)}, ${escapeHTML(card.rarity)}, ${finishNames[card.finish]}${count}">
     ${cardFace(card)}
-    <span class="card-caption">
-      <span>${escapeHTML(card.rarity)}</span>${showCount ? `<span>×${card.count}</span>` : ''}
-    </span>
+    ${pocket ? '' : `<span class="card-caption">
+      <span>${escapeHTML(card.rarity)}</span>${owned ? `<span>×${card.count}</span>` : ''}
+    </span>`}
   </button>`;
 }
 
@@ -573,13 +579,13 @@ const cardSorts = {
   number: (a, b) => compare(a.number, b.number) || compare(a.name, b.name),
 };
 let ownedCards = new Map();
-let setNames = new Map();
+let setsById = new Map();
 let matchingCards = [];
 let cardsShown = 0;
 let collectionLimit = collectionPageSize;
 
 function setName(id) {
-  return setNames.get(id) ?? (id === 'sve' ? 'Basic Energy' : 'Pokémon TCG');
+  return setsById.get(id)?.name ?? (id === 'sve' ? 'Basic Energy' : 'Pokémon TCG');
 }
 
 function populateFilter(select, cards, field) {
@@ -601,13 +607,14 @@ function updateCollection(opened) {
   populateFilter(cardType, cards, 'type');
   populateFilter(cardRarity, cards, 'rarity');
   updateCollectionResults();
+  refreshBinders();
 }
 
 function appendCollectionPage() {
   const start = cardsShown;
   const page = matchingCards.slice(start, collectionLimit);
   collectionGrid.insertAdjacentHTML('beforeend', page.map((card, offset) =>
-    cardTile(card, start + offset, true)
+    cardTile(card, start + offset, { owned: true })
   ).join(''));
   cardsShown += page.length;
   collectionFooter.querySelector('.results-count').textContent = `${cardsShown} of ${matchingCards.length} card variants`;
@@ -661,4 +668,141 @@ collectionGrid.addEventListener('click', (event) => {
   showCardDetails(card, card.count);
 });
 
+const bindersView = document.querySelector('[data-route="binders"]');
+const pocketsPerPage = 9;
+let activeBinderKey;
+let binderPage = 0;
+let binderPageCards = [];
+let storageUnavailable = false;
+let cataloguePending = true;
+
+function automaticBinders() {
+  const groups = new Map();
+  for (const card of ownedCards.values()) {
+    if (!groups.has(card.setId)) groups.set(card.setId, []);
+    groups.get(card.setId).push(card);
+  }
+
+  return [...groups].map(([id, cards]) => {
+    const set = setsById.get(id);
+    const unique = new Set(cards.map(card => card.id)).size;
+    return {
+      key: 'set-' + id,
+      name: setName(id),
+      skin: set ? setSkin(id) : 'lilac',
+      cards: cards.sort(cardSorts.number),
+      description: set?.count ? `${unique} / ${set.count} card numbers` : `${unique} card numbers`,
+    };
+  }).sort((a, b) => compare(a.name, b.name));
+}
+
+function binderCover(binder) {
+  const glyph = cardThemes[binder.cards[0].type]?.[1] ?? '✦';
+  return `<a href="#binders/${encodeURIComponent(binder.key)}" class="binder-cover skin-${binder.skin}">
+    <span class="binder-spine" aria-hidden="true"></span>
+    <span class="binder-cover-art" aria-hidden="true">${glyph}</span>
+    <span class="binder-cover-copy"><strong>${escapeHTML(binder.name)}</strong><span>${binder.description}</span></span>
+  </a>`;
+}
+
+function renderBinderShelf(binders) {
+  let shelf;
+  if (storageUnavailable) {
+    shelf = `<div class="empty-state">
+      <div class="empty-symbol" aria-hidden="true">✦</div>
+      <h2>Binders unavailable</h2><p>This browser needs to allow local storage to save your pulls.</p>
+    </div>`;
+  } else if (!walletStore || (cataloguePending && ownedCards.size)) {
+    shelf = '<p class="collection-loading" role="status">Loading your binders…</p>';
+  } else {
+    shelf = `<section class="binder-shelf" aria-labelledby="auto-title">
+      <div class="sub-heading"><h2 id="auto-title">By set</h2><p>Automatically filled as you pull cards from each set.</p></div>
+      ${activeBinderKey ? '<p class="binder-missing">That set binder isn’t available.</p>' : ''}
+      ${binders.length ? `<div class="binder-grid">${binders.map(binderCover).join('')}</div>`
+        : '<div class="empty-binders"><p>Open a pack to start its set binder.</p><a class="button" href="#shop">Browse packs</a></div>'}
+    </section>`;
+  }
+
+  bindersView.innerHTML = `<div class="page-banner skin-gold">
+    <div><h1 id="binders-title" tabindex="-1">Your binders</h1><p>Fill the pockets. Make it yours.</p></div>
+  </div>${shelf}`;
+}
+
+function pageButton(label, step, disabled) {
+  const path = step < 0 ? 'm14 5-7 7 7 7' : 'm10 5 7 7-7 7';
+  return `<button type="button" class="button" data-page-step="${step}" aria-label="${label}"${disabled ? ' disabled' : ''}>
+    <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>
+  </button>`;
+}
+
+function renderBinderPage(binder) {
+  const pages = Math.ceil(binder.cards.length / pocketsPerPage);
+  binderPage = Math.max(0, Math.min(pages - 1, binderPage));
+  const start = binderPage * pocketsPerPage;
+  binderPageCards = binder.cards.slice(start, start + pocketsPerPage);
+  const pockets = Array.from({ length: pocketsPerPage }, (_, index) => {
+    const card = binderPageCards[index];
+    return card ? `<div class="pocket">${cardTile(card, index, { owned: true, pocket: true })}</div>`
+      : '<div class="pocket pocket-empty" role="img" aria-label="Empty pocket"><span aria-hidden="true">✧</span></div>';
+  });
+
+  bindersView.innerHTML = `
+    <div class="binder-back"><a href="#binders">All binders</a></div>
+    <div class="page-banner skin-${binder.skin}">
+      <div><p class="eyebrow">SET BINDER</p><h1 id="binders-title" tabindex="-1">${escapeHTML(binder.name)}</h1>
+        <p>${binder.description}</p></div>
+    </div>
+    <div class="binder-book">
+      <div class="binder-rings" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="binder-paper">
+        <div class="pockets">${pockets.join('')}</div>
+        <div class="pagination">
+          ${pageButton('Previous binder page', -1, binderPage === 0)}
+          <span role="status" tabindex="-1">Page ${binderPage + 1} of ${pages}</span>
+          ${pageButton('Next binder page', 1, binderPage === pages - 1)}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderBinders() {
+  const binders = automaticBinders();
+  const selected = binders.find(binder => encodeURIComponent(binder.key) === activeBinderKey);
+  if (selected && !cataloguePending) renderBinderPage(selected);
+  else renderBinderShelf(binders);
+}
+
+function refreshBinders() {
+  if (bindersView.hidden) return;
+  const headingFocused = document.activeElement.id === 'binders-title';
+  renderBinders();
+  if (headingFocused) document.getElementById('binders-title').focus({ preventScroll: true });
+}
+
+bindersView.addEventListener('click', (event) => {
+  const pageControl = event.target.closest('[data-page-step]');
+  if (pageControl) {
+    binderPage += Number(pageControl.dataset.pageStep);
+    renderBinders();
+    const next = bindersView.querySelector(`[data-page-step="${pageControl.dataset.pageStep}"]:enabled`);
+    (next ?? bindersView.querySelector('.pagination [role="status"]')).focus({ preventScroll: true });
+    return;
+  }
+
+  const tile = event.target.closest('.pocket .card-tile');
+  if (tile) {
+    const card = binderPageCards[Number(tile.dataset.cardIndex)];
+    originatingTile = tile;
+    showCardDetails(card, card.count);
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  if (packDialog.open && originatingTile?.closest('[data-route="binders"]')) packDialog.close();
+  renderRoute();
+  if (!bindersView.hidden) document.getElementById('binders-title').focus();
+});
+renderRoute();
+loadCatalogue();
 initialiseStorage();
