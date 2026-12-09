@@ -56,7 +56,13 @@
         </div>
         <div class="hero-art" aria-hidden="true"></div>
       </div>
-      <h2 id="shelf-title" tabindex="-1">Pack Shelf</h2>
+      <section class="shop-section" aria-labelledby="shelf-title">
+        <div class="section-heading">
+          <h2 id="shelf-title" tabindex="-1">The pack shelf</h2>
+          <p>Pick a booster from the archive.</p>
+        </div>
+        <div class="pack-grid"></div>
+      </section>
     </section>
     <section class="route-placeholder" data-route="collection" aria-labelledby="collection-title" hidden>
       <h1 id="collection-title">Collection</h1>
@@ -65,5 +71,27 @@
       <h1 id="binders-title">Binders</h1>
     </section>
   </main>
+  <template id="pack-tile-template">
+    <article class="pack-tile">
+      <div class="pack-swatch" aria-hidden="true">
+        <span class="ticket-year"></span>
+        <span class="pack-deco">✦</span>
+        <span class="wrapper">
+          <span class="wrapper-brand">RIP AND SLEEVE</span>
+          <span class="wrapper-icon">✦</span>
+          <span class="wrapper-title"></span>
+          <span class="wrapper-date"></span>
+        </span>
+      </div>
+      <div class="pack-info">
+        <h3 class="pack-tile-title"></h3>
+        <p class="pack-meta"></p>
+        <div class="pack-tile-bottom">
+          <span class="pack-count"></span>
+          <span class="pack-price"></span>
+        </div>
+      </div>
+    </article>
+  </template>
 </body>
 </html>
