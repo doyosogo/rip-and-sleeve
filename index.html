@@ -43,15 +43,25 @@
       </div>
     </div>
   </header>
-  <main>
-    <section class="hero" data-route="shop" aria-labelledby="shop-title">
-      <h1 id="shop-title">RIP A PACK.<br><em>FIND A HIT.</em></h1>
-      <p>Crack open vintage and modern boosters, then tuck your pulls into a binder of your own.</p>
+  <main class="shell">
+    <section data-route="shop" aria-labelledby="shop-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-star" aria-hidden="true">✦</span> POKÉMON PACK SIMULATOR</p>
+          <h1 id="shop-title">RIP A PACK.<br><em>FIND A HIT.</em></h1>
+          <p>Crack open vintage and modern boosters, then tuck your pulls into a binder of your own.</p>
+          <button type="button" class="button button-coral hero-action" aria-controls="shelf-title">
+            <span aria-hidden="true">✷</span> Explore packs
+          </button>
+        </div>
+        <div class="hero-art" aria-hidden="true"></div>
+      </div>
+      <h2 id="shelf-title" tabindex="-1">Pack Shelf</h2>
     </section>
-    <section class="hero" data-route="collection" aria-labelledby="collection-title" hidden>
+    <section class="route-placeholder" data-route="collection" aria-labelledby="collection-title" hidden>
       <h1 id="collection-title">Collection</h1>
     </section>
-    <section class="hero" data-route="binders" aria-labelledby="binders-title" hidden>
+    <section class="route-placeholder" data-route="binders" aria-labelledby="binders-title" hidden>
       <h1 id="binders-title">Binders</h1>
     </section>
   </main>

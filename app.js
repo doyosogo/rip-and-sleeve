@@ -20,3 +20,10 @@ function renderRoute() {
 
 window.addEventListener('hashchange', renderRoute);
 renderRoute();
+
+const shelfHeading = document.getElementById('shelf-title');
+
+document.querySelector('.hero-action').addEventListener('click', () => {
+  shelfHeading.scrollIntoView({ block: 'start' });
+  shelfHeading.focus({ preventScroll: true });
+});
