@@ -146,5 +146,22 @@ export async function createStore() {
     });
   }
 
-  return { snapshot, addFunds, buyPack };
+  function writeBinder(id, update) {
+    return transact(['binders'], 'readwrite', (transaction, complete, abort) => {
+      const binders = transaction.objectStore('binders');
+      const request = binders.get(id);
+      request.onsuccess = () => {
+        try {
+          const next = update(request.result);
+          if (next) binders.put(next);
+          else binders.delete(id);
+          complete(next);
+        } catch (error) {
+          abort(error);
+        }
+      };
+    });
+  }
+
+  return { snapshot, addFunds, buyPack, writeBinder };
 }

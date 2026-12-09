@@ -222,6 +222,26 @@
       <p class="dialog-error" id="funds-error" role="alert"></p>
     </div>
   </dialog>
+  <dialog class="dialog dialog-binder-edit" id="binder-editor" aria-labelledby="binder-editor-title">
+    <div class="dialog-pane">
+      <div class="dialog-heading">
+        <h2 id="binder-editor-title" tabindex="-1"></h2>
+        <button class="button dialog-close" type="button" aria-label="Close">
+          <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <form id="binder-form"></form>
+      <div class="delete-confirmation" hidden>
+        <p class="dialog-intro"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button cancel-delete">Cancel</button>
+          <button type="button" class="button button-coral confirm-delete">Delete binder</button>
+        </div>
+      </div>
+      <p class="dialog-error" role="alert"></p>
+    </div>
+  </dialog>
   <p class="toast" id="wallet-status" role="status"></p>
   <template id="pack-tile-template">
     <button class="pack-tile" type="button" aria-haspopup="dialog">

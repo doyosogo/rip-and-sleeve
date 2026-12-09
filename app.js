@@ -309,7 +309,8 @@ for (const option of fundsOptions) {
 async function initialiseStorage() {
   try {
     const store = await createStore();
-    const { wallet, cards } = await store.snapshot();
+    const { wallet, cards, binders } = await store.snapshot();
+    customRecords = new Map(binders.map(binder => [binder.id, binder]));
     ownedCards = new Map(cards.map(card => [card.key, card]));
     walletStore = store;
     updateCollection(wallet.opened);
@@ -697,7 +698,7 @@ function automaticBinders() {
 }
 
 function binderCover(binder) {
-  const glyph = cardThemes[binder.cards[0].type]?.[1] ?? '✦';
+  const glyph = cardThemes[binder.cards[0]?.type]?.[1] ?? '✦';
   return `<a href="#binders/${encodeURIComponent(binder.key)}" class="binder-cover skin-${binder.skin}">
     <span class="binder-spine" aria-hidden="true"></span>
     <span class="binder-cover-art" aria-hidden="true">${glyph}</span>
@@ -705,7 +706,21 @@ function binderCover(binder) {
   </a>`;
 }
 
-function renderBinderShelf(binders) {
+function customBinders() {
+  return [...customRecords.values()].sort((a, b) => compare(a.name, b.name)).map(record => {
+    const cards = record.keys.map(key => ownedCards.get(key)).filter(Boolean);
+    return {
+      record,
+      key: record.id,
+      name: record.name,
+      skin: skins.includes(record.colour) ? record.colour : 'lilac',
+      cards,
+      description: cards.length + (cards.length === 1 ? ' pocket filled' : ' pockets filled'),
+    };
+  });
+}
+
+function renderBinderShelf(binders, custom) {
   let shelf;
   if (storageUnavailable) {
     shelf = `<div class="empty-state">
@@ -715,9 +730,18 @@ function renderBinderShelf(binders) {
   } else if (!walletStore || (cataloguePending && ownedCards.size)) {
     shelf = '<p class="collection-loading" role="status">Loading your binders…</p>';
   } else {
-    shelf = `<section class="binder-shelf" aria-labelledby="auto-title">
+    shelf = `
+    ${activeBinderKey ? '<p class="binder-missing">That binder isn’t available.</p>' : ''}
+    <section class="binder-shelf" aria-labelledby="custom-title">
+      <div class="sub-heading"><h2 id="custom-title">Custom binders</h2><p>Mix cards from any set and choose their pockets.</p></div>
+      <div class="binder-grid">${custom.map(binderCover).join('')}
+        <button type="button" class="binder-new" data-binder-action="new">
+          <span class="binder-plus" aria-hidden="true">+</span>Create a binder
+        </button>
+      </div>
+    </section>
+    <section class="binder-shelf" aria-labelledby="auto-title">
       <div class="sub-heading"><h2 id="auto-title">By set</h2><p>Automatically filled as you pull cards from each set.</p></div>
-      ${activeBinderKey ? '<p class="binder-missing">That set binder isn’t available.</p>' : ''}
       ${binders.length ? `<div class="binder-grid">${binders.map(binderCover).join('')}</div>`
         : '<div class="empty-binders"><p>Open a pack to start its set binder.</p><a class="button" href="#shop">Browse packs</a></div>'}
     </section>`;
@@ -725,6 +749,7 @@ function renderBinderShelf(binders) {
 
   bindersView.innerHTML = `<div class="page-banner skin-gold">
     <div><h1 id="binders-title" tabindex="-1">Your binders</h1><p>Fill the pockets. Make it yours.</p></div>
+    ${walletStore ? '<button type="button" class="button button-ink binder-create" data-binder-action="new"><span aria-hidden="true">+</span> New binder</button>' : ''}
   </div>${shelf}`;
 }
 
@@ -737,7 +762,7 @@ function pageButton(label, step, disabled) {
 }
 
 function renderBinderPage(binder) {
-  const pages = Math.ceil(binder.cards.length / pocketsPerPage);
+  const pages = Math.max(1, Math.ceil(binder.cards.length / pocketsPerPage));
   binderPage = Math.max(0, Math.min(pages - 1, binderPage));
   const start = binderPage * pocketsPerPage;
   binderPageCards = binder.cards.slice(start, start + pocketsPerPage);
@@ -750,8 +775,10 @@ function renderBinderPage(binder) {
   bindersView.innerHTML = `
     <div class="binder-back"><a href="#binders">All binders</a></div>
     <div class="page-banner skin-${binder.skin}">
-      <div><p class="eyebrow">SET BINDER</p><h1 id="binders-title" tabindex="-1">${escapeHTML(binder.name)}</h1>
+      <div><p class="eyebrow">${binder.record ? 'CUSTOM BINDER' : 'SET BINDER'}</p><h1 id="binders-title" tabindex="-1">${escapeHTML(binder.name)}</h1>
         <p>${binder.description}</p></div>
+      ${binder.record ? `<button type="button" class="button button-ink binder-edit" data-binder-action="edit"
+        data-binder-id="${escapeHTML(binder.record.id)}">Edit binder</button>` : ''}
     </div>
     <div class="binder-book">
       <div class="binder-rings" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -768,9 +795,10 @@ function renderBinderPage(binder) {
 
 function renderBinders() {
   const binders = automaticBinders();
-  const selected = binders.find(binder => encodeURIComponent(binder.key) === activeBinderKey);
+  const custom = customBinders();
+  const selected = [...binders, ...custom].find(binder => encodeURIComponent(binder.key) === activeBinderKey);
   if (selected && !cataloguePending) renderBinderPage(selected);
-  else renderBinderShelf(binders);
+  else renderBinderShelf(binders, custom);
 }
 
 function refreshBinders() {
@@ -781,6 +809,12 @@ function refreshBinders() {
 }
 
 bindersView.addEventListener('click', (event) => {
+  const editorControl = event.target.closest('[data-binder-action]');
+  if (editorControl) {
+    const binder = customRecords.get(editorControl.dataset.binderId);
+    openBinderEditor(binder, editorControl);
+    return;
+  }
   const pageControl = event.target.closest('[data-page-step]');
   if (pageControl) {
     binderPage += Number(pageControl.dataset.pageStep);
@@ -799,10 +833,212 @@ bindersView.addEventListener('click', (event) => {
 });
 
 window.addEventListener('hashchange', () => {
+  if (binderEditor.open && !writingBinder) binderEditor.close();
   if (packDialog.open && originatingTile?.closest('[data-route="binders"]')) packDialog.close();
   renderRoute();
   if (!bindersView.hidden) document.getElementById('binders-title').focus();
 });
+const binderEditor = document.getElementById('binder-editor');
+const binderEditorTitle = document.getElementById('binder-editor-title');
+const binderForm = document.getElementById('binder-form');
+const binderEditorError = binderEditor.querySelector('.dialog-error');
+const deleteConfirmation = binderEditor.querySelector('.delete-confirmation');
+const closeBinderEditor = binderEditor.querySelector('.dialog-close');
+const pickerPageSize = 40;
+let customRecords = new Map();
+let binderDraft;
+let writingBinder = false;
+
+function openBinderEditor(binder, trigger) {
+  if (!walletStore) return;
+  binderDraft = { binder, trigger, selected: new Set(binder?.keys ?? []), limit: pickerPageSize };
+  const colour = binder?.colour ?? 'lilac';
+  binderEditorTitle.textContent = binder ? 'Edit binder' : 'New binder';
+  binderEditorError.textContent = '';
+  binderForm.hidden = false;
+  deleteConfirmation.hidden = true;
+  binderForm.innerHTML = `
+    <label class="field-label">Binder name
+      <input name="name" maxlength="50" required placeholder="e.g. Favorite pulls" value="${escapeHTML(binder?.name)}">
+    </label>
+    <fieldset class="colour-field"><legend>Cover colour</legend>
+      ${skins.map(skin => `<label class="colour-choice">
+        <input type="radio" name="colour" value="${skin}" aria-label="${skin}"${colour === skin ? ' checked' : ''}>
+        <span class="skin-${skin}" aria-hidden="true"></span>
+      </label>`).join('')}
+    </fieldset>
+    <div class="picker-header"><h3>Fill the pockets</h3><span id="picker-count" role="status"></span></div>
+    ${ownedCards.size ? `<label class="search">
+      <span class="search-icon" aria-hidden="true"></span>
+      <input id="binder-search" type="search" placeholder="Find an owned card" aria-label="Find an owned card" autocomplete="off">
+    </label>` : ''}
+    <div id="picker-results" class="picker-results"></div>
+    <div class="dialog-actions">
+      ${binder ? '<button type="button" class="text-button delete-text">Delete binder</button>' : ''}
+      <button type="submit" class="button button-coral">${binder ? 'Save changes' : 'Create binder'}</button>
+    </div>`;
+  renderBinderPicker();
+  binderEditor.showModal();
+  binderEditor.scrollTop = 0;
+  binderForm.elements.namedItem('name').focus({ preventScroll: true });
+}
+
+function updatePickerCount() {
+  binderForm.querySelector('#picker-count').textContent = binderDraft.selected.size + ' selected';
+}
+
+function renderBinderPicker() {
+  const query = searchKey(binderForm.querySelector('#binder-search')?.value ?? '');
+  const cards = [...ownedCards.values()].filter(card =>
+    searchKey(`${card.name} ${setName(card.setId)} ${card.type} ${card.rarity}`).includes(query)
+  ).sort(cardSorts.name);
+  const shown = cards.slice(0, binderDraft.limit);
+  updatePickerCount();
+  binderForm.querySelector('#picker-results').innerHTML = shown.length ? `
+    <ul class="picker-list">${shown.map(card => `<li><label class="pick-card">
+      <input type="checkbox" value="${escapeHTML(card.key)}"${binderDraft.selected.has(card.key) ? ' checked' : ''}>
+      <span><strong>${escapeHTML(card.name)}</strong><small>${escapeHTML(setName(card.setId))} · #${escapeHTML(card.number)} · ${finishNames[card.finish]}</small></span>
+    </label></li>`).join('')}</ul>
+    ${shown.length < cards.length ? '<button type="button" class="button picker-more">Show more cards</button>' : ''}`
+    : `<p class="quiet">${ownedCards.size ? 'No cards match that search.' : 'Open a pack to find cards for your binder.'}</p>`;
+}
+
+binderForm.addEventListener('input', (event) => {
+  if (event.target.id !== 'binder-search') return;
+  binderDraft.limit = pickerPageSize;
+  renderBinderPicker();
+});
+
+binderForm.addEventListener('change', (event) => {
+  const checkbox = event.target;
+  if (!checkbox.matches('.pick-card input')) return;
+  if (checkbox.checked) binderDraft.selected.add(checkbox.value);
+  else binderDraft.selected.delete(checkbox.value);
+  updatePickerCount();
+});
+
+binderForm.addEventListener('click', (event) => {
+  if (event.target.closest('.picker-more')) {
+    const previous = binderDraft.limit;
+    binderDraft.limit += pickerPageSize;
+    renderBinderPicker();
+    binderForm.querySelectorAll('.pick-card input')[previous]?.focus();
+  }
+  if (event.target.closest('.delete-text')) {
+    binderEditorTitle.textContent = 'Delete binder?';
+    binderEditorError.textContent = '';
+    binderForm.hidden = true;
+    deleteConfirmation.hidden = false;
+    deleteConfirmation.querySelector('p').textContent = binderDraft.binder.name;
+    deleteConfirmation.querySelector('.cancel-delete').focus();
+  }
+});
+
+deleteConfirmation.querySelector('.cancel-delete').addEventListener('click', () => {
+  binderEditorTitle.textContent = 'Edit binder';
+  binderEditorError.textContent = '';
+  deleteConfirmation.hidden = true;
+  binderForm.hidden = false;
+  binderForm.querySelector('.delete-text').focus();
+});
+
+function requireCurrentRevision(binder, current) {
+  if (binder && (!current || current.revision !== binder.revision)) {
+    const error = new Error('This binder changed in another tab. Reopen it to edit the latest version.');
+    error.code = 'stale-binder';
+    throw error;
+  }
+}
+
+function setBinderWriting(pending) {
+  writingBinder = pending;
+  binderEditor.setAttribute('aria-busy', String(pending));
+  for (const control of binderEditor.querySelectorAll('button, input')) control.disabled = pending;
+}
+
+async function saveBinder(id, update, message) {
+  if (writingBinder) return;
+  setBinderWriting(true);
+  binderEditorError.textContent = '';
+
+  let next;
+  try {
+    next = await walletStore.writeBinder(id, update);
+  } catch (error) {
+    if (error.code === 'stale-binder') {
+      binderEditorError.textContent = error.message;
+      try {
+        const { binders } = await walletStore.snapshot();
+        customRecords = new Map(binders.map(binder => [binder.id, binder]));
+        binderDraft.refresh = true;
+      } catch (refreshError) {
+        console.warn('Could not refresh saved binders.', refreshError);
+      }
+    } else {
+      binderEditorError.textContent = 'Couldn’t save this binder change. Please try again.';
+      console.warn('Could not write binder.', error);
+    }
+    setBinderWriting(false);
+    binderEditorTitle.focus({ preventScroll: true });
+    return;
+  }
+
+  setBinderWriting(false);
+  if (next) customRecords.set(id, next);
+  else customRecords.delete(id);
+  binderDraft = null;
+  binderEditor.close();
+  location.hash = next ? 'binders/' + encodeURIComponent(id) : 'binders';
+  renderRoute();
+  document.getElementById('binders-title').focus();
+  showWalletStatus(message);
+}
+
+binderForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const form = new FormData(binderForm);
+  const name = String(form.get('name') ?? '').trim();
+  if (!name || name.length > 50) {
+    binderEditorError.textContent = name ? 'Use 50 characters or fewer.' : 'Give your binder a name first.';
+    binderForm.elements.namedItem('name').focus();
+    return;
+  }
+
+  const { binder, selected } = binderDraft;
+  const id = binder?.id ?? 'custom-' + Array.from(crypto.getRandomValues(new Uint32Array(3)),
+    value => value.toString(36)).join('-');
+  const colour = skins.includes(form.get('colour')) ? form.get('colour') : 'lilac';
+  const keys = [...selected];
+  saveBinder(id, (current) => {
+    requireCurrentRevision(binder, current);
+    return { id, name, colour, keys, revision: (current?.revision ?? 0) + 1 };
+  }, binder ? 'Binder updated.' : 'Binder created.');
+});
+
+deleteConfirmation.querySelector('.confirm-delete').addEventListener('click', () => {
+  const { binder } = binderDraft;
+  saveBinder(binder.id, (current) => {
+    requireCurrentRevision(binder, current);
+    return null;
+  }, 'Binder deleted.');
+});
+
+closeBinderEditor.addEventListener('click', () => binderEditor.close());
+binderEditor.addEventListener('cancel', (event) => {
+  if (writingBinder) event.preventDefault();
+});
+binderEditor.addEventListener('close', () => {
+  if (binderEditor.open) return;
+  const draft = binderDraft;
+  binderDraft = null;
+  if (draft?.refresh && !bindersView.hidden) {
+    renderBinders();
+    (bindersView.querySelector('.binder-edit') ?? document.getElementById('binders-title')).focus();
+  } else if (draft?.trigger.isConnected) {
+    draft.trigger.focus({ preventScroll: true });
+  }
+});
+
 renderRoute();
 loadCatalogue();
 initialiseStorage();
