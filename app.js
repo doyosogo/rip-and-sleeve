@@ -1,3 +1,5 @@
+import { hasBonusEnergy, packSize, priceFor } from './packs.js';
+
 const navLinks = [...document.querySelectorAll('.main-nav a')];
 const views = [...document.querySelectorAll('[data-route]')];
 
@@ -29,11 +31,12 @@ document.querySelector('.hero-action').addEventListener('click', () => {
 });
 
 const featuredIds = ['sv4pt5', 'swsh7', 'base5', 'sv3pt5'];
-const previewPrices = { sv4pt5: '$8.40', swsh7: '$10.50', base5: '$25.20', sv3pt5: '$9.10' };
 const skins = ['lilac', 'mint', 'coral', 'gold', 'blue', 'pink'];
 const setSkins = { sv4pt5: 'lilac', swsh7: 'mint', base5: 'coral', sv3pt5: 'gold', base1: 'blue' };
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 const packTileTemplate = document.getElementById('pack-tile-template');
+const packDialog = document.getElementById('pack-dialog');
+const dialogTitle = document.getElementById('pack-dialog-title');
 const packGrid = document.querySelector('.pack-grid');
 const shelfStatus = document.querySelector('.shelf-status');
 const retryButton = document.querySelector('.shelf-retry');
@@ -50,6 +53,11 @@ const pageSize = 12;
 let catalogue = [];
 let matches = [];
 let shown = 0;
+let originatingTile;
+
+const pricingYear = new Date().getFullYear();
+const boosterPrice = (set) => priceFor(set, pricingYear);
+const formatPrice = (cents) => '$' + (cents / 100).toFixed(2);
 
 function featuredRank(id) {
   const index = featuredIds.indexOf(id);
@@ -59,10 +67,6 @@ function featuredRank(id) {
 function setSkin(id) {
   const total = Array.from(id).reduce((sum, character) => sum + character.charCodeAt(0), 0);
   return setSkins[id] ?? skins[total % skins.length];
-}
-
-function packSize(set) {
-  return set.packSize ?? Number(set.profile.match(/\d+$/)?.[0] ?? 10);
 }
 
 function renderPackTile(set) {
@@ -75,14 +79,36 @@ function renderPackTile(set) {
   tile.querySelector('.pack-tile-title').textContent = name;
   tile.querySelector('.pack-meta').textContent = series;
   tile.querySelector('.pack-count').textContent = packSize(set) + ' cards';
-  const price = tile.querySelector('.pack-price');
-  const displayPrice = previewPrices[id];
-  if (displayPrice) {
-    price.textContent = displayPrice;
-    price.hidden = false;
-  }
+  tile.querySelector('.pack-price').textContent = formatPrice(boosterPrice(set));
+  tile.addEventListener('click', () => showPackDetails(set, tile));
   return tile;
 }
+
+function showPackDetails(set, tile) {
+  originatingTile = tile;
+  dialogTitle.textContent = set.name;
+  packDialog.querySelector('.pack-dialog-meta').textContent = `${set.series} · ${set.year}`;
+  packDialog.querySelector('.pack-dialog-count').textContent = `${packSize(set)} cards`;
+  packDialog.querySelector('.pack-dialog-format').textContent = hasBonusEnergy(set)
+    ? ' plus one Basic Energy.'
+    : ' per simulated booster.';
+  packDialog.querySelector('.pack-dialog-price strong').textContent = formatPrice(boosterPrice(set));
+
+  const wrapper = tile.querySelector('.wrapper').cloneNode(true);
+  const stage = packDialog.querySelector('.pack-dialog-stage');
+  stage.className = 'pack-dialog-stage skin-' + setSkin(set.id);
+  stage.replaceChildren(wrapper);
+
+  packDialog.showModal();
+  packDialog.scrollTop = 0;
+  dialogTitle.focus({ preventScroll: true });
+}
+
+packDialog.querySelector('.dialog-close').addEventListener('click', () => packDialog.close());
+packDialog.addEventListener('close', () => {
+  originatingTile?.focus({ preventScroll: true });
+  originatingTile = null;
+});
 
 function searchKey(value) {
   return value.normalize('NFD').replace(/[\p{Diacritic}’']/gu, '').trim().toLowerCase();
@@ -93,6 +119,7 @@ const sortPacks = {
   newest: (a, b) => collator.compare(b.releaseDate, a.releaseDate),
   oldest: (a, b) => collator.compare(a.releaseDate, b.releaseDate),
   name: (a, b) => collator.compare(a.name, b.name),
+  price: (a, b) => boosterPrice(a) - boosterPrice(b) || collator.compare(a.name, b.name),
 };
 
 function appendPage() {
@@ -142,10 +169,7 @@ emptyState.querySelector('button').addEventListener('click', () => {
 });
 
 moreButton.addEventListener('click', () => {
-  const firstNewTile = appendPage();
-  const heading = firstNewTile.querySelector('h3');
-  heading.tabIndex = -1;
-  heading.focus();
+  appendPage()[0]?.focus();
 });
 
 async function loadCatalogue() {

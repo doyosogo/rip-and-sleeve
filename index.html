@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>RIP AND SLEEVE · Pokémon Pack Simulator</title>
   <link rel="icon" href="./assets/favicon.png">
-  <script src="./app.js" defer></script>
+  <script type="module" src="./app.js"></script>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -90,6 +90,7 @@
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
               <option value="name">Name A–Z</option>
+              <option value="price">Lowest price</option>
             </select>
           </label>
         </div>
@@ -113,9 +114,30 @@
       <h1 id="binders-title">Binders</h1>
     </section>
   </main>
+  <dialog class="dialog" id="pack-dialog" aria-labelledby="pack-dialog-title">
+    <div class="dialog-pane">
+      <div class="dialog-heading">
+        <h2 id="pack-dialog-title" tabindex="-1"></h2>
+        <button class="button dialog-close" type="button" aria-label="Close">
+          <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="pack-dialog-body">
+        <div class="pack-dialog-stage" aria-hidden="true"></div>
+        <div class="pack-dialog-copy">
+          <p class="eyebrow pack-dialog-meta"></p>
+          <p><strong class="pack-dialog-count"></strong><span class="pack-dialog-format"></span></p>
+          <p class="quiet">Pull rates are estimates. Your cards go straight into your collection.</p>
+          <div class="pack-dialog-price"><span>Pack price</span><strong></strong></div>
+          <button class="button button-coral" type="button" disabled><span aria-hidden="true">✷</span> Open pack</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <template id="pack-tile-template">
-    <article class="pack-tile">
-      <div class="pack-swatch" aria-hidden="true">
+    <button class="pack-tile" type="button" aria-haspopup="dialog">
+      <span class="pack-swatch" aria-hidden="true">
         <span class="ticket-year"></span>
         <span class="pack-deco">✦</span>
         <span class="wrapper">
@@ -124,16 +146,16 @@
           <span class="wrapper-title"></span>
           <span class="wrapper-date"></span>
         </span>
-      </div>
-      <div class="pack-info">
-        <h3 class="pack-tile-title"></h3>
-        <p class="pack-meta"></p>
-        <div class="pack-tile-bottom">
+      </span>
+      <span class="pack-info">
+        <span class="pack-tile-title"></span>
+        <span class="pack-meta"></span>
+        <span class="pack-tile-bottom">
           <span class="pack-count"></span>
-          <span class="pack-price" hidden></span>
-        </div>
-      </div>
-    </article>
+          <span class="pack-price"></span>
+        </span>
+      </span>
+    </button>
   </template>
 </body>
 </html>
