@@ -203,16 +203,84 @@ retryButton.addEventListener('click', () => {
 
 loadCatalogue();
 
-async function initialiseStorage() {
-  const balance = document.getElementById('balance');
+const headerBalance = document.getElementById('balance');
+const addFundsButton = document.querySelector('.add-funds');
+const fundsDialog = document.getElementById('funds-dialog');
+const fundsTitle = document.getElementById('funds-dialog-title');
+const fundsBalance = document.getElementById('funding-balance');
+const fundsOptions = [...fundsDialog.querySelectorAll('.button-funds')];
+const fundsError = document.getElementById('funds-error');
+const walletStatus = document.getElementById('wallet-status');
+let walletStore;
+let addingFunds = false;
+let walletStatusTimer;
 
+function renderBalance(cents) {
+  headerBalance.textContent = formatPrice(cents);
+  fundsBalance.textContent = headerBalance.textContent;
+}
+
+function showWalletStatus(message) {
+  clearTimeout(walletStatusTimer);
+  walletStatus.textContent = message;
+  walletStatusTimer = setTimeout(() => { walletStatus.textContent = ''; }, 4200);
+}
+
+function setAddingFunds(pending) {
+  addingFunds = pending;
+  fundsDialog.setAttribute('aria-busy', String(pending));
+  for (const option of fundsOptions) option.disabled = pending;
+}
+
+addFundsButton.addEventListener('click', () => {
+  fundsError.textContent = '';
+  walletStatus.textContent = '';
+  fundsDialog.showModal();
+  fundsDialog.scrollTop = 0;
+  fundsTitle.focus({ preventScroll: true });
+});
+
+fundsDialog.querySelector('.dialog-close').addEventListener('click', () => fundsDialog.close());
+fundsDialog.addEventListener('close', () => addFundsButton.focus({ preventScroll: true }));
+
+async function addFunds(option) {
+  if (addingFunds) return;
+  const amount = Number(option.value);
+  fundsError.textContent = '';
+  setAddingFunds(true);
+
+  let wallet;
+  try {
+    wallet = await walletStore.addFunds(amount);
+  } catch (error) {
+    const message = 'Couldn’t add play funds. Please try again.';
+    if (fundsDialog.open) fundsError.textContent = message;
+    else showWalletStatus(message);
+    console.warn('Could not save play funds.', error);
+    setAddingFunds(false);
+    if (fundsDialog.open) option.focus({ preventScroll: true });
+    return;
+  }
+  setAddingFunds(false);
+  renderBalance(wallet.balance);
+  if (fundsDialog.open) fundsDialog.close();
+  showWalletStatus(formatPrice(amount) + ' added to your play balance.');
+}
+
+for (const option of fundsOptions) {
+  option.addEventListener('click', () => addFunds(option));
+}
+
+async function initialiseStorage() {
   try {
     const store = await createStore();
     const { wallet } = await store.snapshot();
-    balance.textContent = formatPrice(wallet.balance);
+    walletStore = store;
+    renderBalance(wallet.balance);
+    addFundsButton.disabled = false;
   } catch (error) {
-    balance.textContent = '–';
-    balance.title = 'Saved play balance unavailable';
+    headerBalance.textContent = '–';
+    headerBalance.title = 'Saved play balance unavailable';
     console.warn('Could not read browser-local storage.', error);
   }
 }

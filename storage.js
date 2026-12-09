@@ -30,22 +30,43 @@ export async function createStore() {
 
   database.onversionchange = () => database.close();
 
-  function snapshot() {
+  function transact(names, mode, work) {
     return new Promise((resolve, reject) => {
-      const transaction = database.transaction(['meta', 'cards', 'binders'], 'readonly');
+      const transaction = database.transaction(names, mode);
+      let result;
       let problem;
+      transaction.oncomplete = () => resolve(result);
       transaction.onerror = (event) => {
         problem ??= event.target.error;
       };
       transaction.onabort = () => {
-        reject(problem ?? transaction.error ?? new Error('The saved state could not be read.'));
+        reject(problem ?? transaction.error ?? new Error('The storage transaction was interrupted.'));
       };
 
+      function complete(value) {
+        result = value;
+      }
+
+      function abort(error) {
+        problem = error;
+        transaction.abort();
+      }
+
+      try {
+        work(transaction, complete, abort);
+      } catch (error) {
+        abort(error);
+      }
+    });
+  }
+
+  function snapshot() {
+    return transact(['meta', 'cards', 'binders'], 'readonly', (transaction, complete) => {
       const wallet = transaction.objectStore('meta').get('wallet');
       const cards = transaction.objectStore('cards').getAll();
       const binders = transaction.objectStore('binders').getAll();
 
-      transaction.oncomplete = () => resolve({
+      binders.onsuccess = () => complete({
         wallet: wallet.result ?? { ...initialWallet },
         cards: cards.result,
         binders: binders.result,
@@ -53,5 +74,27 @@ export async function createStore() {
     });
   }
 
-  return { snapshot };
+  async function addFunds(amount) {
+    if (![2000, 5000, 10000].includes(amount)) {
+      throw new RangeError('Choose $20, $50, or $100 in play funds.');
+    }
+
+    return transact(['meta'], 'readwrite', (transaction, complete, abort) => {
+      const meta = transaction.objectStore('meta');
+      const request = meta.get('wallet');
+
+      request.onsuccess = () => {
+        const wallet = request.result ?? initialWallet;
+        const next = { ...wallet, balance: wallet.balance + amount };
+        try {
+          meta.put(next);
+          complete(next);
+        } catch (error) {
+          abort(error);
+        }
+      };
+    });
+  }
+
+  return { snapshot, addFunds };
 }
