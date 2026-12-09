@@ -286,46 +286,27 @@ async function addFunds(option) {
 
   let wallet;
   try {
+    if (!walletStore && !await refreshSavedState()) throw new Error('Storage unavailable');
     wallet = await walletStore.addFunds(amount);
   } catch (error) {
     const message = 'Couldn’t add play funds. Please try again.';
     if (fundsDialog.open) fundsError.textContent = message;
     else showWalletStatus(message);
     console.warn('Could not save play funds.', error);
+    recoverWriteConnection(error);
     setAddingFunds(false);
     if (fundsDialog.open) option.focus({ preventScroll: true });
     return;
   }
   setAddingFunds(false);
   renderBalance(wallet.balance);
+  saveCommitted();
   if (fundsDialog.open) fundsDialog.close();
   showWalletStatus(formatPrice(amount) + ' added to your play balance.');
 }
 
 for (const option of fundsOptions) {
   option.addEventListener('click', () => addFunds(option));
-}
-
-async function initialiseStorage() {
-  try {
-    const store = await createStore();
-    const { wallet, cards, binders } = await store.snapshot();
-    customRecords = new Map(binders.map(binder => [binder.id, binder]));
-    ownedCards = new Map(cards.map(card => [card.key, card]));
-    walletStore = store;
-    updateCollection(wallet.opened);
-    renderBalance(wallet.balance);
-    addFundsButton.disabled = false;
-    openPackButton.disabled = false;
-  } catch (error) {
-    headerBalance.textContent = '–';
-    headerBalance.title = 'Saved play balance unavailable';
-    collectionLoading.hidden = true;
-    collectionView.querySelector('.collection-unavailable').hidden = false;
-    storageUnavailable = true;
-    refreshBinders();
-    console.warn('Could not read browser-local storage.', error);
-  }
 }
 
 function loadPool(id) {
@@ -348,7 +329,7 @@ function loadPool(id) {
 
 function setPurchasing(pending) {
   purchasing = pending;
-  openPackButton.disabled = pending;
+  openPackButton.disabled = pending || !walletStore;
   packClose.disabled = pending;
   packDialog.setAttribute('aria-busy', String(pending));
   packProgress.textContent = pending ? 'Opening your pack…' : '';
@@ -364,10 +345,10 @@ async function purchasePack() {
   let failureMessage = 'Couldn’t read your play balance. Please try again.';
   try {
     if (walletBalance < cost) {
-      const { wallet } = await walletStore.snapshot();
-      renderBalance(wallet.balance);
-      if (wallet.balance < cost) {
-        showFunds('You need ' + formatPrice(cost - wallet.balance) + ' more to open this pack.');
+      const snapshot = await refreshSavedState();
+      if (!snapshot) throw new Error('Could not verify the current wallet');
+      if (walletBalance < cost) {
+        showFunds('You need ' + formatPrice(cost - walletBalance) + ' more to open this pack.');
         return;
       }
     }
@@ -385,14 +366,17 @@ async function purchasePack() {
     renderBalance(saved.wallet.balance);
     for (const [key, card] of saved.cards) ownedCards.set(key, card);
     updateCollection(saved.wallet.opened);
+    refreshBinders();
+    saveCommitted();
     receipt = { set, pulls, owned: saved.cards, revealed: 0 };
   } catch (error) {
     if (error.code === 'insufficient-funds') {
-      renderBalance(error.balance);
+      void refreshSavedState();
       showFunds('You need ' + formatPrice(cost - error.balance) + ' more to open this pack.');
     } else {
       packError.textContent = failureMessage;
       console.warn('Could not open booster.', error);
+      recoverWriteConnection(error);
     }
   } finally {
     setPurchasing(false);
@@ -431,7 +415,7 @@ function cardFace(card) {
 
 function cardTile(card, index, { owned = false, pocket = false } = {}) {
   const count = owned ? ', ' + card.count + ' owned' : '';
-  return `<button type="button" class="card-tile" data-card-index="${index}"
+  return `<button type="button" class="card-tile" data-card-index="${index}" data-card-key="${escapeHTML(card.key)}"
     aria-label="${escapeHTML(card.name)}, ${escapeHTML(card.rarity)}, ${finishNames[card.finish]}${count}">
     ${cardFace(card)}
     ${pocket ? '' : `<span class="card-caption">
@@ -593,10 +577,12 @@ function populateFilter(select, cards, field) {
   const selected = select.value;
   const values = [...new Set(cards.map(card => card[field]))].sort(compare);
   select.replaceChildren(select.options[0], ...values.map(value => new Option(value, value)));
-  if (values.includes(selected)) select.value = selected;
+  if (selected && !values.includes(selected)) select.add(new Option(selected, selected));
+  select.value = selected;
 }
 
 function updateCollection(opened) {
+  openedPacks = opened;
   const cards = [...ownedCards.values()];
   document.getElementById('collection-total').textContent = cards.reduce((total, card) => total + card.count, 0);
   document.getElementById('collection-unique').textContent = new Set(cards.map(card => card.id)).size;
@@ -608,7 +594,6 @@ function updateCollection(opened) {
   populateFilter(cardType, cards, 'type');
   populateFilter(cardRarity, cards, 'rarity');
   updateCollectionResults();
-  refreshBinders();
 }
 
 function appendCollectionPage() {
@@ -633,9 +618,19 @@ function updateCollectionResults() {
 
   collectionNoMatch.hidden = matchingCards.length > 0;
   collectionFooter.hidden = matchingCards.length === 0;
+  const focused = document.activeElement;
+  const focusKey = collectionGrid.contains(focused) ? focused.dataset.cardKey : undefined;
+  const originKey = collectionGrid.contains(originatingTile) ? originatingTile.dataset.cardKey : undefined;
   collectionGrid.replaceChildren();
   cardsShown = 0;
   appendCollectionPage();
+  if (focusKey) (findCardTile(collectionGrid, focusKey) ?? cardSearch).focus({ preventScroll: true });
+  if (focused === collectionMore && collectionMore.hidden) cardSearch.focus({ preventScroll: true });
+  if (originKey) originatingTile = findCardTile(collectionGrid, originKey) ?? cardSearch;
+}
+
+function findCardTile(container, key) {
+  return container.querySelector(`[data-card-key="${CSS.escape(key)}"]`);
 }
 
 function resetCollectionPage() {
@@ -803,9 +798,33 @@ function renderBinders() {
 
 function refreshBinders() {
   if (bindersView.hidden) return;
-  const headingFocused = document.activeElement.id === 'binders-title';
+  const focused = document.activeElement;
+  const restoreFocus = bindersView.contains(focused);
+  const restoreOrigin = bindersView.contains(originatingTile);
   renderBinders();
-  if (headingFocused) document.getElementById('binders-title').focus({ preventScroll: true });
+
+  function replacement(control) {
+    if (control.dataset.cardKey) return findCardTile(bindersView, control.dataset.cardKey);
+    if (control.matches('a[href]')) {
+      return [...bindersView.querySelectorAll('a')].find(link => link.hash === control.hash);
+    }
+    if (control.dataset.pageStep) {
+      return bindersView.querySelector(`[data-page-step="${control.dataset.pageStep}"]:enabled`)
+        ?? bindersView.querySelector('.pagination [role="status"]');
+    }
+    if (control.dataset.binderAction) {
+      return bindersView.querySelector(control.classList.contains('binder-new') ? '.binder-new'
+        : control.dataset.binderAction === 'edit' ? '.binder-edit' : '.binder-create');
+    }
+    return null;
+  }
+
+  const heading = document.getElementById('binders-title');
+  if (restoreFocus) (replacement(focused) ?? heading).focus({ preventScroll: true });
+  if (restoreOrigin) originatingTile = replacement(originatingTile) ?? heading;
+  if (binderDraft && !binderDraft.trigger.isConnected) {
+    binderDraft.trigger = replacement(binderDraft.trigger) ?? heading;
+  }
 }
 
 bindersView.addEventListener('click', (event) => {
@@ -944,7 +963,9 @@ deleteConfirmation.querySelector('.cancel-delete').addEventListener('click', () 
 
 function requireCurrentRevision(binder, current) {
   if (binder && (!current || current.revision !== binder.revision)) {
-    const error = new Error('This binder changed in another tab. Reopen it to edit the latest version.');
+    const error = new Error(current
+      ? 'This binder changed in another tab. Close and reopen it to edit the latest version.'
+      : 'This binder was deleted in another tab. Close this draft and choose New binder to start again.');
     error.code = 'stale-binder';
     throw error;
   }
@@ -963,20 +984,16 @@ async function saveBinder(id, update, message) {
 
   let next;
   try {
+    if (!walletStore && !await refreshSavedState()) throw new Error('Storage unavailable');
     next = await walletStore.writeBinder(id, update);
   } catch (error) {
     if (error.code === 'stale-binder') {
       binderEditorError.textContent = error.message;
-      try {
-        const { binders } = await walletStore.snapshot();
-        customRecords = new Map(binders.map(binder => [binder.id, binder]));
-        binderDraft.refresh = true;
-      } catch (refreshError) {
-        console.warn('Could not refresh saved binders.', refreshError);
-      }
+      await refreshSavedState();
     } else {
       binderEditorError.textContent = 'Couldn’t save this binder change. Please try again.';
       console.warn('Could not write binder.', error);
+      recoverWriteConnection(error);
     }
     setBinderWriting(false);
     binderEditorTitle.focus({ preventScroll: true });
@@ -986,6 +1003,7 @@ async function saveBinder(id, update, message) {
   setBinderWriting(false);
   if (next) customRecords.set(id, next);
   else customRecords.delete(id);
+  saveCommitted();
   binderDraft = null;
   binderEditor.close();
   location.hash = next ? 'binders/' + encodeURIComponent(id) : 'binders';
@@ -1031,14 +1049,134 @@ binderEditor.addEventListener('close', () => {
   if (binderEditor.open) return;
   const draft = binderDraft;
   binderDraft = null;
-  if (draft?.refresh && !bindersView.hidden) {
-    renderBinders();
-    (bindersView.querySelector('.binder-edit') ?? document.getElementById('binders-title')).focus();
-  } else if (draft?.trigger.isConnected) {
-    draft.trigger.focus({ preventScroll: true });
+  if (draft?.trigger.isConnected) draft.trigger.focus({ preventScroll: true });
+});
+
+const storageNotice = document.querySelector('.storage-notice');
+const retryStorage = storageNotice.querySelector('button');
+let storageConnection;
+let snapshotVersion = 0;
+let hasConfirmedSave = false;
+let openedPacks = 0;
+let saveChannel;
+
+try {
+  saveChannel = new BroadcastChannel('rip-and-tuck:updates');
+  saveChannel.addEventListener('message', (event) => {
+    if (event.data === 'changed') void refreshSavedState();
+  });
+} catch {
+  // Visibility changes still trigger a read where BroadcastChannel is unavailable.
+}
+
+function saveCommitted() {
+  try {
+    saveChannel?.postMessage('changed');
+  } catch (error) {
+    console.warn('Could not notify other tabs of the save.', error);
+  }
+  void refreshSavedState();
+}
+
+function recoverWriteConnection(error) {
+  if (error.name !== 'InvalidStateError') return;
+  storageConnection = undefined;
+  void refreshSavedState();
+}
+
+function recordsChanged(records, previous, key) {
+  return records.length !== previous.size ||
+    records.some(record => JSON.stringify(record) !== JSON.stringify(previous.get(record[key])));
+}
+
+function warnIfDraftChanged() {
+  const binder = binderDraft?.binder;
+  if (!binder || writingBinder) return;
+  try {
+    requireCurrentRevision(binder, customRecords.get(binder.id));
+  } catch (error) {
+    binderEditorError.textContent = error.message;
+  }
+}
+
+async function refreshSavedState() {
+  const version = ++snapshotVersion;
+  let store;
+  let snapshot;
+
+  try {
+    storageConnection ??= createStore().catch((error) => {
+      storageConnection = undefined;
+      throw error;
+    });
+    store = await storageConnection;
+    snapshot = await store.snapshot();
+  } catch (error) {
+    if (version !== snapshotVersion) return;
+    if (error.name === 'InvalidStateError') {
+      storageConnection = undefined;
+      walletStore = undefined;
+      addFundsButton.disabled = true;
+      openPackButton.disabled = true;
+    }
+
+    if (!hasConfirmedSave) {
+      headerBalance.textContent = '–';
+      headerBalance.title = 'Saved play balance unavailable';
+      collectionLoading.hidden = true;
+      collectionView.querySelector('.collection-unavailable').hidden = false;
+      storageUnavailable = true;
+      refreshBinders();
+    }
+
+    storageNotice.querySelector('p').textContent = hasConfirmedSave
+      ? 'Couldn’t refresh your save. Showing the last confirmed data.'
+      : 'Couldn’t read your browser save. You can still browse packs.';
+    storageNotice.hidden = false;
+    console.warn('Could not read browser-local storage.', error);
+    return;
+  }
+
+  if (version !== snapshotVersion) return snapshot;
+  const { wallet, cards, binders } = snapshot;
+  const firstSave = !hasConfirmedSave;
+  const cardsChanged = recordsChanged(cards, ownedCards, 'key');
+  const bindersChanged = recordsChanged(binders, customRecords, 'id');
+  if (cardsChanged) ownedCards = new Map(cards.map(card => [card.key, card]));
+  if (bindersChanged) customRecords = new Map(binders.map(binder => [binder.id, binder]));
+  const storageRecovered = !walletStore;
+  walletStore = store;
+  hasConfirmedSave = true;
+  storageUnavailable = false;
+  storageNotice.hidden = true;
+  headerBalance.removeAttribute('title');
+  collectionView.querySelector('.collection-unavailable').hidden = true;
+  renderBalance(wallet.balance);
+  addFundsButton.disabled = false;
+  openPackButton.disabled = purchasing;
+  if (firstSave || cardsChanged || wallet.opened !== openedPacks) updateCollection(wallet.opened);
+  if (firstSave || storageRecovered || cardsChanged || bindersChanged) refreshBinders();
+  if (bindersChanged) warnIfDraftChanged();
+  return snapshot;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') void refreshSavedState();
+});
+
+retryStorage.addEventListener('click', async () => {
+  retryStorage.disabled = true;
+  await refreshSavedState();
+  retryStorage.disabled = false;
+  if (storageNotice.hidden && !document.querySelector('dialog[open]')) {
+    const heading = document.querySelector('[data-route]:not([hidden]) h1');
+    heading.tabIndex = -1;
+    heading.focus();
+  } else if (!storageNotice.hidden) {
+    retryStorage.focus();
   }
 });
 
 renderRoute();
 loadCatalogue();
-initialiseStorage();
+refreshSavedState();

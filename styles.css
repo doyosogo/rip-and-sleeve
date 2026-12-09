@@ -684,6 +684,20 @@ main { min-height: min(70vh, 680px); padding-block: 32px 55px; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 10px; margin-top: 16px; }
 [data-route="collection"] [hidden] { display: none; }
 .collection-controls { display: flex; align-items: center; gap: 14px; }
+.storage-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-bottom: 1rem;
+  padding: .7rem;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--white);
+}
+.storage-notice[hidden] { display: none; }
+.storage-notice p { margin: 0; }
+.storage-notice button { cursor: pointer; }
 .collection-loading { margin: 26px 0 0; color: var(--muted); }
 .page-banner h1, .page-banner p { margin: 0; }
 .empty-state h2 { margin: 0; font: 800 clamp(2.1rem, 4vw, 3.15rem)/.98 var(--display); letter-spacing: -.023em; }
