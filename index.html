@@ -58,12 +58,52 @@
       </div>
       <section class="shop-section" aria-labelledby="shelf-title">
         <div class="section-heading">
-          <h2 id="shelf-title" tabindex="-1">The pack shelf</h2>
-          <p>Pick a booster from the archive.</p>
+          <div>
+            <h2 id="shelf-title" tabindex="-1">The pack shelf</h2>
+            <p>Pick a booster from the archive.</p>
+          </div>
+          <label class="search" hidden>
+            <span class="search-icon" aria-hidden="true"></span>
+            <input id="pack-search" type="search" placeholder="Search sets" aria-label="Search sets" autocomplete="off">
+          </label>
+        </div>
+        <div class="shop-controls" hidden>
+          <div class="era-buttons" role="group" aria-label="Release decade">
+            <button class="era" type="button" value="all" aria-pressed="true">All packs</button>
+            <button class="era" type="button" value="2020" aria-pressed="false">2020s</button>
+            <button class="era" type="button" value="2010" aria-pressed="false">2010s</button>
+            <button class="era" type="button" value="2000" aria-pressed="false">2000s</button>
+            <button class="era" type="button" value="1990" aria-pressed="false">1990s</button>
+          </div>
+          <label class="inline-select era-mobile">
+            <select id="mobile-era" aria-label="Release decade">
+              <option value="all">All packs</option>
+              <option value="2020">2020s</option>
+              <option value="2010">2010s</option>
+              <option value="2000">2000s</option>
+              <option value="1990">1990s</option>
+            </select>
+          </label>
+          <label class="inline-select">
+            <select id="shop-sort" aria-label="Sort packs">
+              <option value="featured">Featured</option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </label>
         </div>
         <p class="shelf-status" role="status">Loading the pack shelf…</p>
         <button class="button shelf-retry" type="button" hidden>Try again</button>
         <div class="pack-grid" aria-busy="true"></div>
+        <div class="shelf-empty" hidden>
+          <p>No packs match those filters.</p>
+          <button class="button" type="button">Clear filters</button>
+        </div>
+        <div class="results-footer" hidden>
+          <span class="results-count" role="status"></span>
+          <button class="button shelf-more" type="button" hidden>Show more packs</button>
+        </div>
       </section>
     </section>
     <section class="route-placeholder" data-route="collection" aria-labelledby="collection-title" hidden>
