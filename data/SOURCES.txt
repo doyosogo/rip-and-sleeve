@@ -1,0 +1,31 @@
+RIP AND SLEEVE CATALOG
+
+Snapshot dated 7 December 2026. The catalogue covers English physical main and special expansions released from Base Set in January 1999 through Mega Evolution—Delta Reign in November 2026. It also has POP Series 1–9, Play! Pokémon Prize Packs 1–9, Trick or Trade 2022–24, First Partner Illustration Collection Series 1–3, and McDonald's sealed packs from 2021–24 and 2026.
+
+Each listing represents a distinct booster card pool. Wrapper art, edition marks, every parallel printing, fixed decks and box promos, digital sets, other languages, and miscellaneous promotional pack formats are outside this snapshot. In-pack gallery and vault subsets are part of their parent set. Prize pack entries count a printing once per series. Pack and hit models are approximate, and pack prices are fictional.
+
+CARD FACTS AND DATES
+
+Pokémon TCG Data archival snapshot at commit 90f27d0e14cefe48ccb2b8922a7a356b2fcf0072. Only card names, numbers, categories, types, rarity labels and external card image links are included in the catalogue. https://github.com/PokemonTCG/pokemon-tcg-data/tree/90f27d0e14cefe48ccb2b8922a7a356b2fcf0072
+
+TCGplayer catalogue metadata via TCGCSV supplements the Trick or Trade, McDonald's and First Partner Illustration packs. Those products retain their printed collector numbers. https://tcgcsv.com/
+
+Play! Pokémon Prize Pack membership and chronology follow TCG Promos' series checklists, supplemented with card facts from Pokémon TCG Data and TCGplayer. https://tcgpromos.com/pokemon-prize-pack-series-cards
+
+English expansion checklist and original release chronology. https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_Trading_Card_Game_expansions
+
+PACK FORMATS
+
+Historical sizes, slot changes and rarity terminology. https://bulbapedia.bulbagarden.net/wiki/Booster_pack_(TCG)
+
+Publisher's standard modern pack configuration of four commons, three uncommons and three foils, with a separate Energy card. https://support.pokemon.com/hc/en-us/articles/360000981613-What-can-I-expect-in-a-Pok%C3%A9mon-Trading-Card-Game-booster-pack
+
+Publisher's 30th Celebration special pack configuration, including five foil cards, a guaranteed Pikachu Rare and a separate foil Energy card. https://www.pokemon.com/uk/news/pokemon-tcg-30th-celebration-product-showcase
+
+Publisher's First Partner Illustration three-card promo pack configuration. https://www.pokemon.com/us/pokemon-tcg/product-gallery/first-partner-illustration-collection-series-1
+
+Publisher's Play! Pokémon series checklists and gallery. https://play.pokemon.com/en-us/rewards/gallery/
+
+Unpublished rarity odds vary. The independent Paldean Fates sample estimates a Shiny Rare in roughly one third of packs, and the independent Crown Zenith estimates report separate odds for Galarian Gallery tiers. https://www.tcgplayer.com/content/article/Pok%C3%A9mon-TCG-Paldean-Fates-Pull-Rates/23de3e93-0d0f-4ae0-abc4-13664f3001a3/ and https://pullnomics.com/sets/crown-zenith/pull-rates
+
+Pokémon names and marks belong to their respective owners. RIP AND SLEEVE is an unofficial fan simulator. External card links lead to the respective card sources.

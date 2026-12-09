@@ -61,7 +61,9 @@
           <h2 id="shelf-title" tabindex="-1">The pack shelf</h2>
           <p>Pick a booster from the archive.</p>
         </div>
-        <div class="pack-grid"></div>
+        <p class="shelf-status" role="status">Loading the pack shelf…</p>
+        <button class="button shelf-retry" type="button" hidden>Try again</button>
+        <div class="pack-grid" aria-busy="true"></div>
       </section>
     </section>
     <section class="route-placeholder" data-route="collection" aria-labelledby="collection-title" hidden>
@@ -88,7 +90,7 @@
         <p class="pack-meta"></p>
         <div class="pack-tile-bottom">
           <span class="pack-count"></span>
-          <span class="pack-price"></span>
+          <span class="pack-price" hidden></span>
         </div>
       </div>
     </article>

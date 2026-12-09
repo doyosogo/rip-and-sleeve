@@ -196,6 +196,11 @@ main { min-height: min(70vh, 680px); padding-block: 32px 55px; }
 .skin-blue  { --light: #dbeafa; --tone: #a0c5e7; --dark: #365e91; --medium: #6995c7; }
 .skin-pink  { --light: #f9e0ed; --tone: #e8afd0; --dark: #763b65; --medium: #bc75a5; }
 
+.shelf-status { margin: 0; color: var(--muted); }
+.shelf-status:empty { display: none; }
+.shelf-retry { margin-top: .75rem; cursor: pointer; }
+.shelf-retry[hidden] { display: none; }
+
 .pack-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .pack-tile {
   display: grid;
