@@ -415,22 +415,41 @@ function escapeHTML(value) {
   })[character]);
 }
 
-function cardFace(card) {
+const previewCardArt = ['localhost', '127.0.0.1'].includes(location.hostname) &&
+  new URLSearchParams(location.search).get('card-art') === 'preview';
+
+function cardFace(card, lazy = false) {
   const [skin, glyph] = cardThemes[card.type] ?? cardThemes.Colorless;
   const foil = card.finish !== 'regular';
+  const art = previewCardArt ? sourceURL(card.art) : '';
   return `<span class="card-face skin-${skin}${foil ? ' card-foil' : ''}">
     <span class="card-number">#${escapeHTML(card.number)}</span>
     <span class="card-emblem" aria-hidden="true">${glyph}</span>
     <strong>${escapeHTML(card.name)}</strong>
     <span class="card-kind">${escapeHTML(card.type)}${foil ? ' · ' + finishNames[card.finish] : ''}</span>
+    ${art ? `<img class="card-scan" src="${escapeHTML(art)}" alt="" decoding="async"${lazy ? ' loading="lazy"' : ''}>` : ''}
   </span>`;
+}
+
+if (previewCardArt) {
+  document.addEventListener('load', (event) => {
+    if (event.target instanceof HTMLImageElement && event.target.classList.contains('card-scan')) {
+      event.target.parentElement.classList.add('card-scan-loaded');
+    }
+  }, true);
+
+  document.addEventListener('error', (event) => {
+    if (event.target instanceof HTMLImageElement && event.target.classList.contains('card-scan')) {
+      event.target.remove();
+    }
+  }, true);
 }
 
 function cardTile(card, index, { owned = false, pocket = false } = {}) {
   const count = owned ? ', ' + card.count + ' owned' : '';
   return `<button type="button" class="card-tile" data-card-index="${index}" data-card-key="${escapeHTML(card.key)}"
     aria-label="${escapeHTML(card.name)}, ${escapeHTML(card.rarity)}, ${finishNames[card.finish]}${count}">
-    ${cardFace(card)}
+    ${cardFace(card, owned)}
     ${pocket ? '' : `<span class="card-caption">
       <span>${escapeHTML(card.rarity)}</span>${owned ? `<span>×${card.count}</span>` : ''}
     </span>`}

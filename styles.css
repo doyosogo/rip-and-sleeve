@@ -806,6 +806,22 @@ main { min-height: min(70vh, 680px); padding-block: 32px 55px; }
 .card-foil {
   background: linear-gradient(132deg, var(--light) 10%, #ffe9bd 25%, var(--tone) 44%, #d4eadd 57%, var(--light) 75%);
 }
+.card-scan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+.card-face.card-scan-loaded {
+  background: var(--white);
+  overflow: visible;
+}
+.card-scan-loaded::before,
+.card-scan-loaded > :not(.card-scan) { opacity: 0; }
+.card-scan-loaded > .card-scan { opacity: 1; }
+
 .card-number {
   position: absolute;
   left: 12%;
