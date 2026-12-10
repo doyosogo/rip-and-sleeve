@@ -1144,6 +1144,7 @@ main { min-height: min(70vh, 680px); padding-block: 32px 55px; }
 }
 .quest-card h3 { margin: 0; font: 800 1.5rem/1 var(--display); }
 .quest-reward { margin: 0; font-size: .9rem; font-weight: 750; }
+.quest-hint { margin: 0; color: var(--muted); font-size: .8rem; }
 .quest-progress { display: flex; align-items: center; gap: .5rem; margin-top: auto; font-size: .8rem; }
 .quest-progress progress { flex: 1; min-width: 0; accent-color: #7252b6; }
 .quest-progress span { font-variant-numeric: tabular-nums; }

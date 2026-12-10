@@ -16,6 +16,12 @@ Play! Pokémon Prize Pack membership and chronology follow TCG Promos' series ch
 
 English expansion checklist and original release chronology. https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_Trading_Card_Game_expansions
 
+DAILY QUEST TAGS
+
+The offline Stage 2 tag uses the exact printed subtype from the Pokémon TCG Data snapshot above. The builder matches by card ID, collector number, and card name. Legendary and Mythical use separate classifications from PokéAPI at commit 5787c890a4d0650e4c624bf1d17e5e7286b4500c, joined only when the printing supplies one unambiguous National Pokédex species number. https://github.com/PokeAPI/pokeapi/blob/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv/pokemon_species.csv
+
+Verified positive tags cover 1,652 Stage 2 cards across 138 sets, 1,260 Legendary cards across 127 sets, and 447 Mythical cards across 101 sets. Mythical cards do not qualify for the Legendary quest. Supplemental cards without a matched printing and cards with ambiguous species are left unclassified for the relevant tag. The snapshot has no explicit Full Art subtype or rarity tag, and rarity alone cannot verify Full Art, so this quest is excluded.
+
 PACK FORMATS
 
 Historical sizes, slot changes and rarity terminology. https://bulbapedia.bulbagarden.net/wiki/Booster_pack_(TCG)

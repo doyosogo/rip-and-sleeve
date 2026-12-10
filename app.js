@@ -224,6 +224,7 @@ async function loadCatalogue() {
 
     catalogue = await response.json();
     setsById = new Map(catalogue.map(set => [set.id, set]));
+    renderAllowance();
     updateShelf();
     updateCollectionResults();
     searchInput.closest('label').hidden = false;
@@ -265,6 +266,7 @@ let claimDays = [];
 let questProgress = {};
 let renderedQuestDay;
 let renderedQuestProgress;
+let renderedQuestCatalogue;
 let claimingAllowance = false;
 let movingToDaily = false;
 let walletStatusTimer;
@@ -305,17 +307,20 @@ function renderAllowance() {
 
 function renderQuests(day) {
   const progress = questProgress[day];
-  if (day === renderedQuestDay && progress === renderedQuestProgress) return;
+  if (day === renderedQuestDay && progress === renderedQuestProgress && setsById === renderedQuestCatalogue) return;
   renderedQuestDay = day;
   renderedQuestProgress = progress;
+  renderedQuestCatalogue = setsById;
 
   dailyQuests.innerHTML = questsForDay(day).map(quest => {
     const count = progress?.[quest.id] ?? 0;
     const completed = count === quest.target;
     const reward = '$' + quest.reward / 100;
+    const hints = quest.hintSets?.map(id => setsById.get(id)?.name).filter(Boolean);
     return `<article class="quest-card" data-quest="${quest.id}">
       <h3>${quest.title}</h3>
       <p class="quest-reward">${completed ? `<span aria-hidden="true">✓</span> ${reward} added` : `${reward} reward`}</p>
+      ${hints?.length ? `<p class="quest-hint">Try ${escapeHTML(hints.join(', '))}.</p>` : ''}
       <div class="quest-progress">
         <progress aria-label="${quest.title} progress" max="${quest.target}" value="${count}"></progress>
         <span>${count}/${quest.target}</span>

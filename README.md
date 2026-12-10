@@ -4,25 +4,25 @@ RIP AND SLEEVE is an unofficial Pokémon booster simulator for desktop and mobil
 
 ## Screenshots
 
-![Desktop pack shop showing the illustrated hero, search and filters, and featured booster tiles](docs/screenshots/01-pack-shop.png)
+![Desktop pack shop with the illustrated hero, claimed allowance, quest progress, and a $25 Stage 2 reward](docs/screenshots/01-pack-shop.png)
 
-*Pack shop. Browse featured boosters or narrow the shelf with search and filters.*
+*Pack shop. Daily pulls shows an earned Stage 2 reward and progress toward the other quests.*
 
-![Paldean Fates reveal dialog showing the booster wrapper, a face-down card, and reveal controls](docs/screenshots/02-pack-reveal.png)
+![Paldean Fates reveal dialog showing a decoded Pineco card scan beside the next face-down card](docs/screenshots/02-pack-reveal.png)
 
-*Pack reveal. Flip one card at a time or reveal the whole pack.*
+*Pack reveal. The first pull is visible, with Flip card and Reveal all still available.*
 
-![Collection screen showing saved cards, owned quantities, and search and sort controls](docs/screenshots/03-collection.png)
+![Collection grid showing real card scans from a Paldean Fates pack, including its bonus Energy card](docs/screenshots/03-collection.png)
 
-*Collection. Browse saved pulls by name, type, rarity, or collector number.*
+*Collection. The opened pack and its bonus Energy are saved with their owned quantities.*
 
-![Paldean Fates set binder with nine filled pockets and page controls](docs/screenshots/04-binder.png)
+![Paldean Fates set binder with nine decoded card scans and page controls](docs/screenshots/04-binder.png)
 
-*Set binder. See your completion count and browse cards in collector-number order.*
+*Set binder. The first nine pockets show owned scans in collector-number order.*
 
-![Mobile pack shop with stacked hero artwork, shelf filters, and fixed bottom navigation](docs/screenshots/05-mobile.png)
+![Mobile Daily pulls board with a completed Stage 2 quest, progress bars, and fixed bottom navigation](docs/screenshots/05-mobile.png)
 
-*Mobile pack shop. The bottom bar keeps Pack shop, Collection, and Binders within reach.*
+*Mobile Daily pulls. The allowance and quests stack above the shelf, with navigation within reach.*
 
 ## Run locally
 
@@ -38,7 +38,7 @@ Open [RIP AND SLEEVE on port 8001](http://127.0.0.1:8001/). Press **Control+C** 
 
 - A fresh save starts with $500 in fictional play funds. Existing saves receive the $500 starter bonus once and keep their balance, pulls, and binders.
 - Open **Daily pulls** to claim $100 once per local calendar day. The first claim is available on day one. Your wallet balance carries forward, and any unclaimed allowance expires at local midnight.
-- Each local day also has three quests that pay $15, $25, and $35 automatically as you open packs and pull matching cards. The allowance and all three quests earn up to $175 per day. Progress resets at local midnight, and earned rewards stay in your wallet.
+- Each local day also has three quests that pay $15, $25, and $35 automatically as you open packs and pull matching cards. The allowance and all three quests earn up to $175 per day. Progress resets at local midnight, and earned rewards stay in your wallet. Stage 2 and Legendary quests include examples of matching sets. Mythical Pokémon have a separate classification. Full Art is outside the rotation until it has a verified printing tag.
 - If you’re short on play funds, the pack dialog offers the daily claim or shows when it resets. After claiming enough, confirm the purchase on the selected pack.
 - A pack costs $7.00 plus $0.70 for each year since its English release. Current-year and future-dated releases cost $7.00. In 2026, a 2020 pack costs $11.20 and 1999 Base Set costs $25.90.
 - Booster recipes use era-specific slots and estimated pull rates. Supported boosters include a Basic Energy pull outside the advertised count. Card details link to the original scan when available.
@@ -58,7 +58,11 @@ The bundled snapshot covers 159 English physical booster pools from Base Set in 
 python3 tools/build_catalog.py /path/to/extracted/pokemon-tcg-data
 ```
 
-Use `--output /path/to/output` to write the generated files elsewhere.
+Use `--output /path/to/output` to write the generated files elsewhere. To regenerate the offline quest tags after rebuilding the bundled pools, download the pinned PokéAPI species CSV listed in the source credits and run:
+
+```bash
+python3 tools/build_quest_tags.py /path/to/extracted/pokemon-tcg-data /path/to/pokemon_species.csv
+```
 
 ## GitHub Pages
 
