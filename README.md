@@ -2,6 +2,8 @@
 
 RIP AND SLEEVE is an unofficial Pokémon booster simulator for desktop and mobile. Browse and filter 159 English booster pools, claim fictional play funds, open packs, and reveal your pulls one at a time or all at once. Search your collection, browse automatic nine-pocket set binders, and create custom binders from your owned cards.
 
+https://ripnsleeve.vercel.app/
+
 ## Screenshots
 
 ![Desktop pack shop with the illustrated hero, claimed allowance, quest progress, and a $25 Stage 2 reward](docs/screenshots/daily-pulls/01-pack-shop.png)
