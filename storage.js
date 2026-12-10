@@ -1,3 +1,5 @@
+import { advanceQuests } from './quests.js';
+
 const databaseName = 'rip-and-tuck';
 const databaseVersion = 1;
 const initialWallet = { key: 'wallet', balance: 0, opened: 0 };
@@ -140,7 +142,14 @@ export async function createStore() {
           return;
         }
 
-        const next = { ...wallet, balance: wallet.balance - cost, opened: wallet.opened + 1 };
+        const day = localDay();
+        const { progress, reward } = advanceQuests(day, wallet.questProgress?.[day], pulls);
+        const next = {
+          ...wallet,
+          balance: wallet.balance - cost + reward,
+          opened: wallet.opened + 1,
+          questProgress: { ...wallet.questProgress, [day]: progress },
+        };
         const savedCards = new Map();
         try {
           meta.put(next);
@@ -156,7 +165,7 @@ export async function createStore() {
               }
             };
           }
-          complete({ wallet: next, cards: savedCards });
+          complete({ wallet: next, cards: savedCards, questReward: reward });
         } catch (error) {
           abort(error);
         }

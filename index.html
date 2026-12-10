@@ -60,14 +60,19 @@
         <div class="hero-art" aria-hidden="true"></div>
       </div>
       <section class="daily-board" id="daily-pulls" aria-labelledby="daily-title">
-        <h2 id="daily-title" tabindex="-1">Daily pulls</h2>
-        <div class="allowance-card" data-allowance>
-          <div>
-            <h3>Daily allowance</h3>
-            <p data-allowance-status>Claim $100 in play funds each day.</p>
-            <p class="allowance-countdown" data-countdown></p>
+        <div class="daily-heading">
+          <h2 id="daily-title" tabindex="-1">Daily pulls</h2>
+          <p class="allowance-countdown" id="daily-reset"></p>
+        </div>
+        <div class="daily-grid">
+          <div class="allowance-card" data-allowance>
+            <div>
+              <h3>Daily allowance</h3>
+              <p data-allowance-status>Claim $100 in play funds each day.</p>
+            </div>
+            <button class="button button-ink" type="button" data-claim disabled>Claim $100</button>
           </div>
-          <button class="button button-ink" type="button" data-claim disabled>Claim $100</button>
+          <div id="daily-quests" class="quest-grid"></div>
         </div>
         <p class="dialog-error" data-allowance-error role="alert"></p>
       </section>

@@ -1,5 +1,6 @@
 import { hasBonusEnergy, packSize, priceFor, simulateEnergy, simulatePack } from './packs.js';
 import { createStore, dailyAllowance, localDay, starterBonus } from './storage.js';
+import { questsForDay } from './quests.js';
 
 const navLinks = [...document.querySelectorAll('.main-nav a')];
 const views = [...document.querySelectorAll('[data-route]')];
@@ -247,18 +248,23 @@ retryButton.addEventListener('click', () => {
 
 const headerBalance = document.getElementById('balance');
 const dailyTitle = document.getElementById('daily-title');
+const dailyReset = document.getElementById('daily-reset');
+const dailyQuests = document.getElementById('daily-quests');
 const allowanceDialog = document.getElementById('allowance-dialog');
 const allowanceIntro = document.getElementById('allowance-intro');
 const allowanceCards = [...document.querySelectorAll('[data-allowance]')].map(card => ({
   button: card.querySelector('[data-claim]'),
   status: card.querySelector('[data-allowance-status]'),
   countdown: card.querySelector('[data-countdown]'),
-  error: card.nextElementSibling,
+  error: card.closest('.daily-board, dialog').querySelector('[data-allowance-error]'),
 }));
 const walletStatus = document.getElementById('wallet-status');
 let walletStore;
 let walletBalance = 0;
 let claimDays = [];
+let questProgress = {};
+let renderedQuestDay;
+let renderedQuestProgress;
 let claimingAllowance = false;
 let movingToDaily = false;
 let walletStatusTimer;
@@ -266,6 +272,7 @@ let walletStatusTimer;
 function renderWallet(wallet) {
   walletBalance = wallet.balance;
   claimDays = wallet.dailyClaims ?? [];
+  questProgress = wallet.questProgress ?? {};
   headerBalance.textContent = formatPrice(walletBalance);
   renderAllowance();
 }
@@ -282,15 +289,39 @@ function renderAllowance() {
   const seconds = Math.max(0, Math.ceil((midnight - now) / 1000));
   const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(value => String(value).padStart(2, '0')).join(':');
-  const claimed = claimDays.includes(localDay(now));
+  const day = localDay(now);
+  const claimed = claimDays.includes(day);
+  dailyReset.textContent = `Resets in ${time}`;
+  renderQuests(day);
 
   for (const { button, status, countdown } of allowanceCards) {
     const message = claimed ? 'Today’s allowance has been claimed.' : 'Claim $100 in play funds each day.';
     if (status.textContent !== message) status.textContent = message;
     button.disabled = !walletStore || claimed || claimingAllowance;
     button.textContent = claimingAllowance ? 'Claiming…' : claimed ? 'Claimed today' : 'Claim $100';
-    countdown.textContent = `${claimed ? 'Next allowance in' : 'Resets in'} ${time} at local midnight`;
+    if (countdown) countdown.textContent = `${claimed ? 'Next allowance in' : 'Resets in'} ${time} at local midnight`;
   }
+}
+
+function renderQuests(day) {
+  const progress = questProgress[day];
+  if (day === renderedQuestDay && progress === renderedQuestProgress) return;
+  renderedQuestDay = day;
+  renderedQuestProgress = progress;
+
+  dailyQuests.innerHTML = questsForDay(day).map(quest => {
+    const count = progress?.[quest.id] ?? 0;
+    const completed = count === quest.target;
+    const reward = '$' + quest.reward / 100;
+    return `<article class="quest-card" data-quest="${quest.id}">
+      <h3>${quest.title}</h3>
+      <p class="quest-reward">${completed ? `<span aria-hidden="true">✓</span> ${reward} added` : `${reward} reward`}</p>
+      <div class="quest-progress">
+        <progress aria-label="${quest.title} progress" max="${quest.target}" value="${count}"></progress>
+        <span>${count}/${quest.target}</span>
+      </div>
+    </article>`;
+  }).join('');
 }
 
 function focusDailyBoard() {
@@ -411,6 +442,7 @@ async function purchasePack() {
     updateCollection(saved.wallet.opened);
     refreshBinders();
     saveCommitted();
+    if (saved.questReward) showWalletStatus(formatPrice(saved.questReward) + ' in daily quest rewards added.');
     receipt = { set, pulls, owned: saved.cards, revealed: 0 };
   } catch (error) {
     if (error.code === 'insufficient-funds') {
