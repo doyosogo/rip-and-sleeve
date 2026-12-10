@@ -4,23 +4,23 @@ RIP AND SLEEVE is an unofficial Pokémon booster simulator for desktop and mobil
 
 ## Screenshots
 
-![Desktop pack shop with the illustrated hero, claimed allowance, quest progress, and a $25 Stage 2 reward](docs/screenshots/01-pack-shop.png)
+![Desktop pack shop with the illustrated hero, claimed allowance, quest progress, and a $25 Stage 2 reward](docs/screenshots/daily-pulls/01-pack-shop.png)
 
 *Pack shop. Daily pulls shows an earned Stage 2 reward and progress toward the other quests.*
 
-![Paldean Fates reveal dialog showing a decoded Pineco card scan beside the next face-down card](docs/screenshots/02-pack-reveal.png)
+![Paldean Fates reveal dialog showing a decoded Pineco card scan beside the next face-down card](docs/screenshots/daily-pulls/02-pack-reveal.png)
 
 *Pack reveal. The first pull is visible, with Flip card and Reveal all still available.*
 
-![Collection grid showing real card scans from a Paldean Fates pack, including its bonus Energy card](docs/screenshots/03-collection.png)
+![Collection grid showing real card scans from a Paldean Fates pack, including its bonus Energy card](docs/screenshots/daily-pulls/03-collection.png)
 
 *Collection. The opened pack and its bonus Energy are saved with their owned quantities.*
 
-![Paldean Fates set binder with nine decoded card scans and page controls](docs/screenshots/04-binder.png)
+![Paldean Fates set binder with nine decoded card scans and page controls](docs/screenshots/daily-pulls/04-binder.png)
 
 *Set binder. The first nine pockets show owned scans in collector-number order.*
 
-![Mobile Daily pulls board with a completed Stage 2 quest, progress bars, and fixed bottom navigation](docs/screenshots/05-mobile.png)
+![Mobile Daily pulls board with a completed Stage 2 quest, progress bars, and fixed bottom navigation](docs/screenshots/daily-pulls/05-mobile.png)
 
 *Mobile Daily pulls. The allowance and quests stack above the shelf, with navigation within reach.*
 
