@@ -8,6 +8,8 @@ CARD FACTS AND DATES
 
 Pokémon TCG Data archival snapshot at commit 90f27d0e14cefe48ccb2b8922a7a356b2fcf0072. Only card names, numbers, categories, types, rarity labels and external card image links are included in the catalogue. https://github.com/PokemonTCG/pokemon-tcg-data/tree/90f27d0e14cefe48ccb2b8922a7a356b2fcf0072
 
+TCGdex supplies an alternate scan for Paldean Fates Greavard #42. The English TCGdex record matches the set, collector number and card name. https://api.tcgdex.net/v2/en/cards/sv04.5-042
+
 TCGplayer catalogue metadata via TCGCSV supplements the Trick or Trade, McDonald's and First Partner Illustration packs. Those products retain their printed collector numbers. https://tcgcsv.com/
 
 Play! Pokémon Prize Pack membership and chronology follow TCG Promos' series checklists, supplemented with card facts from Pokémon TCG Data and TCGplayer. https://tcgpromos.com/pokemon-prize-pack-series-cards

@@ -36,11 +36,9 @@
       <div class="wallet">
         <div class="wallet-balance">
           <span class="wallet-label">PLAY BALANCE</span>
-          <span id="balance">$0.00</span>
+          <span id="balance">–</span>
         </div>
-        <button type="button" class="button button-ink add-funds" aria-haspopup="dialog" disabled>
-          <span class="plus" aria-hidden="true">+</span><span>Add funds</span>
-        </button>
+        <button type="button" class="button button-ink daily-link" aria-controls="daily-pulls">Daily pulls</button>
       </div>
     </div>
   </header>
@@ -61,6 +59,18 @@
         </div>
         <div class="hero-art" aria-hidden="true"></div>
       </div>
+      <section class="daily-board" id="daily-pulls" aria-labelledby="daily-title">
+        <h2 id="daily-title" tabindex="-1">Daily pulls</h2>
+        <div class="allowance-card" data-allowance>
+          <div>
+            <h3>Daily allowance</h3>
+            <p data-allowance-status>Claim $100 in play funds each day.</p>
+            <p class="allowance-countdown" data-countdown></p>
+          </div>
+          <button class="button button-ink" type="button" data-claim disabled>Claim $100</button>
+        </div>
+        <p class="dialog-error" data-allowance-error role="alert"></p>
+      </section>
       <section class="shop-section" aria-labelledby="shelf-title">
         <div class="section-heading">
           <div>
@@ -190,6 +200,7 @@
         </button>
       </div>
       <p>RIP AND SLEEVE is an unofficial Pokémon pack simulator. All funds are fictional. Your play balance, pulls and binders are saved in this browser for this site.</p>
+      <p id="about-allowance"></p>
       <h3>Pack prices</h3>
       <p>Current-year packs are $7.00. An older pack adds $0.70 for each year since its English release.</p>
       <p id="about-price-example"></p>
@@ -223,32 +234,24 @@
       <p class="dialog-progress" role="status"></p>
     </div>
   </dialog>
-  <dialog class="dialog dialog-funds" id="funds-dialog" aria-labelledby="funds-dialog-title" aria-describedby="funds-intro">
+  <dialog class="dialog dialog-allowance" id="allowance-dialog" aria-labelledby="allowance-dialog-title" aria-describedby="allowance-intro">
     <div class="dialog-pane">
       <div class="dialog-heading">
-        <h2 id="funds-dialog-title" tabindex="-1">Add funds</h2>
+        <h2 id="allowance-dialog-title" tabindex="-1">Daily allowance</h2>
         <button class="button dialog-close" type="button" aria-label="Close">
           <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </div>
-      <p class="dialog-intro" id="funds-intro">Top up with fictional dollars to open more packs.</p>
-      <div class="funding-balance">
-        <span>
-          <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 7H5c-2 0-2 3-2 4v6a2 2 0 0 0 2 2h15v-4m0-8V5H6L3 8m17 3h-5a2 2 0 1 0 0 4h5z"/>
-          </svg>
-          Play balance
-        </span>
-        <strong id="funding-balance"></strong>
+      <p class="dialog-intro" id="allowance-intro"></p>
+      <div class="allowance-card" data-allowance>
+        <div>
+          <p data-allowance-status></p>
+          <p class="allowance-countdown" data-countdown></p>
+        </div>
+        <button class="button button-ink" type="button" data-claim disabled>Claim $100</button>
       </div>
-      <div class="funding-options">
-        <button class="button button-funds" type="button" value="2000">+$20</button>
-        <button class="button button-funds" type="button" value="5000">+$50</button>
-        <button class="button button-funds" type="button" value="10000">+$100</button>
-      </div>
-      <p class="dialog-error" id="funds-error" role="alert"></p>
+      <p class="dialog-error" data-allowance-error role="alert"></p>
     </div>
   </dialog>
   <dialog class="dialog dialog-binder-edit" id="binder-editor" aria-labelledby="binder-editor-title">

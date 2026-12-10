@@ -1,5 +1,5 @@
 import { hasBonusEnergy, packSize, priceFor, simulateEnergy, simulatePack } from './packs.js';
-import { createStore } from './storage.js';
+import { createStore, dailyAllowance, localDay, starterBonus } from './storage.js';
 
 const navLinks = [...document.querySelectorAll('.main-nav a')];
 const views = [...document.querySelectorAll('[data-route]')];
@@ -246,22 +246,28 @@ retryButton.addEventListener('click', () => {
 
 
 const headerBalance = document.getElementById('balance');
-const addFundsButton = document.querySelector('.add-funds');
-const fundsDialog = document.getElementById('funds-dialog');
-const fundsTitle = document.getElementById('funds-dialog-title');
-const fundsBalance = document.getElementById('funding-balance');
-const fundsOptions = [...fundsDialog.querySelectorAll('.button-funds')];
-const fundsError = document.getElementById('funds-error');
+const dailyTitle = document.getElementById('daily-title');
+const allowanceDialog = document.getElementById('allowance-dialog');
+const allowanceIntro = document.getElementById('allowance-intro');
+const allowanceCards = [...document.querySelectorAll('[data-allowance]')].map(card => ({
+  button: card.querySelector('[data-claim]'),
+  status: card.querySelector('[data-allowance-status]'),
+  countdown: card.querySelector('[data-countdown]'),
+  error: card.nextElementSibling,
+}));
 const walletStatus = document.getElementById('wallet-status');
 let walletStore;
 let walletBalance = 0;
-let addingFunds = false;
+let claimDays = [];
+let claimingAllowance = false;
+let movingToDaily = false;
 let walletStatusTimer;
 
-function renderBalance(cents) {
-  walletBalance = cents;
-  headerBalance.textContent = formatPrice(cents);
-  fundsBalance.textContent = headerBalance.textContent;
+function renderWallet(wallet) {
+  walletBalance = wallet.balance;
+  claimDays = wallet.dailyClaims ?? [];
+  headerBalance.textContent = formatPrice(walletBalance);
+  renderAllowance();
 }
 
 function showWalletStatus(message) {
@@ -270,57 +276,81 @@ function showWalletStatus(message) {
   walletStatusTimer = setTimeout(() => { walletStatus.textContent = ''; }, 4200);
 }
 
-function setAddingFunds(pending) {
-  addingFunds = pending;
-  fundsDialog.setAttribute('aria-busy', String(pending));
-  for (const option of fundsOptions) option.disabled = pending;
+function renderAllowance() {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const seconds = Math.max(0, Math.ceil((midnight - now) / 1000));
+  const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(value => String(value).padStart(2, '0')).join(':');
+  const claimed = claimDays.includes(localDay(now));
+
+  for (const { button, status, countdown } of allowanceCards) {
+    const message = claimed ? 'Today’s allowance has been claimed.' : 'Claim $100 in play funds each day.';
+    if (status.textContent !== message) status.textContent = message;
+    button.disabled = !walletStore || claimed || claimingAllowance;
+    button.textContent = claimingAllowance ? 'Claiming…' : claimed ? 'Claimed today' : 'Claim $100';
+    countdown.textContent = `${claimed ? 'Next allowance in' : 'Resets in'} ${time} at local midnight`;
+  }
 }
 
-function showFunds(message = '') {
-  fundsError.textContent = message;
-  walletStatus.textContent = '';
-  fundsDialog.showModal();
-  fundsDialog.scrollTop = 0;
-  fundsTitle.focus({ preventScroll: true });
+function focusDailyBoard() {
+  dailyTitle.scrollIntoView({ block: 'start' });
+  dailyTitle.focus({ preventScroll: true });
 }
 
-addFundsButton.addEventListener('click', () => showFunds());
-fundsDialog.querySelector('.dialog-close').addEventListener('click', () => fundsDialog.close());
-fundsDialog.addEventListener('close', () => {
-  const target = packDialog.open ? openPackButton : addFundsButton;
-  target.focus({ preventScroll: true });
+document.querySelector('.daily-link').addEventListener('click', () => {
+  if (!document.querySelector('[data-route="shop"]').hidden) {
+    focusDailyBoard();
+  } else {
+    movingToDaily = true;
+    location.hash = 'shop';
+  }
 });
 
-async function addFunds(option) {
-  if (addingFunds) return;
-  const amount = Number(option.value);
-  fundsError.textContent = '';
-  setAddingFunds(true);
+function showAllowanceForPack(balance) {
+  allowanceIntro.textContent = 'You need ' + formatPrice(boosterPrice(selectedPack) - balance) + ' more to open this pack.';
+  allowanceCards[1].error.textContent = '';
+  renderAllowance();
+  allowanceDialog.showModal();
+  allowanceDialog.scrollTop = 0;
+  document.getElementById('allowance-dialog-title').focus({ preventScroll: true });
+}
 
-  let wallet;
+function returnToPack() {
+  if (packDialog.open) openPackButton.focus({ preventScroll: true });
+}
+
+allowanceDialog.querySelector('.dialog-close').addEventListener('click', () => allowanceDialog.close());
+allowanceDialog.addEventListener('close', returnToPack);
+
+async function claimAllowance({ button, error }) {
+  if (!walletStore || claimingAllowance) return;
+  claimingAllowance = true;
+  error.textContent = '';
+  renderAllowance();
+
   try {
-    if (!walletStore && !await refreshSavedState()) throw new Error('Storage unavailable');
-    wallet = await walletStore.addFunds(amount);
-  } catch (error) {
-    const message = 'Couldn’t add play funds. Please try again.';
-    if (fundsDialog.open) fundsError.textContent = message;
-    else showWalletStatus(message);
-    console.warn('Could not save play funds.', error);
-    recoverWriteConnection(error);
-    setAddingFunds(false);
-    if (fundsDialog.open) option.focus({ preventScroll: true });
-    return;
+    const { wallet, awarded } = await walletStore.claimDailyAllowance();
+    renderWallet(wallet);
+    if (awarded) saveCommitted();
+    if (allowanceDialog.open && wallet.balance >= boosterPrice(selectedPack)) {
+      allowanceDialog.close();
+      returnToPack();
+    }
+    if (awarded) showWalletStatus(formatPrice(dailyAllowance) + ' added to your play balance.');
+  } catch (problem) {
+    error.textContent = 'Couldn’t claim today’s allowance. Please try again.';
+    console.warn('Could not save the daily allowance.', problem);
+    recoverWriteConnection(problem);
+  } finally {
+    claimingAllowance = false;
+    renderAllowance();
+    if (error.textContent) button.focus({ preventScroll: true });
+    else if (!allowanceDialog.open && !packDialog.open) dailyTitle.focus({ preventScroll: true });
   }
-  setAddingFunds(false);
-  renderBalance(wallet.balance);
-  saveCommitted();
-  if (fundsDialog.open) fundsDialog.close();
-  showWalletStatus(formatPrice(amount) + ' added to your play balance.');
 }
 
-for (const option of fundsOptions) {
-  option.addEventListener('click', () => addFunds(option));
-}
+for (const card of allowanceCards) card.button.addEventListener('click', () => claimAllowance(card));
 
 function loadPool(id) {
   if (!pools.has(id)) {
@@ -361,7 +391,7 @@ async function purchasePack() {
       const snapshot = await refreshSavedState();
       if (!snapshot) throw new Error('Could not verify the current wallet');
       if (walletBalance < cost) {
-        showFunds('You need ' + formatPrice(cost - walletBalance) + ' more to open this pack.');
+        showAllowanceForPack(walletBalance);
         return;
       }
     }
@@ -376,7 +406,7 @@ async function purchasePack() {
 
     failureMessage = 'Couldn’t save this pack. Please try again.';
     const saved = await walletStore.buyPack(cost, pulls);
-    renderBalance(saved.wallet.balance);
+    renderWallet(saved.wallet);
     for (const [key, card] of saved.cards) ownedCards.set(key, card);
     updateCollection(saved.wallet.opened);
     refreshBinders();
@@ -385,7 +415,7 @@ async function purchasePack() {
   } catch (error) {
     if (error.code === 'insufficient-funds') {
       void refreshSavedState();
-      showFunds('You need ' + formatPrice(cost - error.balance) + ' more to open this pack.');
+      showAllowanceForPack(error.balance);
     } else {
       packError.textContent = failureMessage;
       console.warn('Could not open booster.', error);
@@ -396,7 +426,7 @@ async function purchasePack() {
   }
 
   if (receipt) showReveal();
-  else if (!fundsDialog.open) openPackButton.focus();
+  else if (!allowanceDialog.open) openPackButton.focus();
 }
 
 openPackButton.addEventListener('click', purchasePack);
@@ -415,16 +445,27 @@ function escapeHTML(value) {
   })[character]);
 }
 
+const alternateCardScans = new Map([
+  ['sv4pt5-42', 'https://assets.tcgdex.net/en/sv/sv04.5/042/high.webp'],
+]);
+
+function cardScanSources(card) {
+  const original = sourceURL(card.art);
+  const alternate = alternateCardScans.get(card.id);
+  return { primary: original || alternate, fallback: original && original !== alternate ? alternate : undefined };
+}
+
 function cardFace(card, lazy = false) {
   const [skin, glyph] = cardThemes[card.type] ?? cardThemes.Colorless;
   const foil = card.finish !== 'regular';
-  const art = sourceURL(card.art);
+  const { primary, fallback } = cardScanSources(card);
   return `<span class="card-face skin-${skin}${foil ? ' card-foil' : ''}">
     <span class="card-number">#${escapeHTML(card.number)}</span>
     <span class="card-emblem" aria-hidden="true">${glyph}</span>
     <strong>${escapeHTML(card.name)}</strong>
     <span class="card-kind">${escapeHTML(card.type)}${foil ? ' · ' + finishNames[card.finish] : ''}</span>
-    ${art ? `<img class="card-scan" src="${escapeHTML(art)}" alt="" decoding="async"${lazy ? ' loading="lazy"' : ''}>` : ''}
+    ${primary ? `<img class="card-scan" src="${escapeHTML(primary)}" alt="" decoding="async"${lazy ? ' loading="lazy"' : ''}
+      ${fallback ? `data-fallback-src="${escapeHTML(fallback)}"` : ''}>` : ''}
   </span>`;
 }
 
@@ -435,8 +476,15 @@ document.addEventListener('load', (event) => {
 }, true);
 
 document.addEventListener('error', (event) => {
-  if (event.target instanceof HTMLImageElement && event.target.classList.contains('card-scan')) {
-    event.target.remove();
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.classList.contains('card-scan')) return;
+
+  const fallback = image.dataset.fallbackSrc;
+  if (fallback) {
+    delete image.dataset.fallbackSrc;
+    image.src = fallback;
+  } else {
+    image.remove();
   }
 }, true);
 
@@ -505,7 +553,8 @@ function sourceURL(url) {
 
 function showCardDetails(card, count, pullIndex) {
   const nameOfSet = setName(card.setId);
-  const art = sourceURL(card.art);
+  const { primary, fallback } = cardScanSources(card);
+  const art = fallback || primary;
   dialogTitle.textContent = card.name;
   packDialog.classList.remove('dialog-reveal');
   packDetails.hidden = true;
@@ -880,11 +929,14 @@ bindersView.addEventListener('click', (event) => {
 
 window.addEventListener('hashchange', () => {
   if (binderEditor.open && !writingBinder) binderEditor.close();
-  if (fundsDialog.open && !addingFunds) fundsDialog.close();
-  if (packDialog.open && !purchasing && !fundsDialog.open) packDialog.close();
+  if (allowanceDialog.open && !claimingAllowance) allowanceDialog.close();
+  if (packDialog.open && !purchasing && !allowanceDialog.open) packDialog.close();
   renderRoute();
 
-  if (!document.querySelector('dialog[open]')) {
+  if (movingToDaily) {
+    movingToDaily = false;
+    focusDailyBoard();
+  } else if (!document.querySelector('dialog[open]')) {
     window.scrollTo(0, 0);
     mainContent.querySelector('[data-route]:not([hidden]) h1').focus({ preventScroll: true });
   }
@@ -1104,12 +1156,16 @@ try {
   // Visibility changes still trigger a read where BroadcastChannel is unavailable.
 }
 
-function saveCommitted() {
+function notifySave() {
   try {
     saveChannel?.postMessage('changed');
   } catch (error) {
     console.warn('Could not notify other tabs of the save.', error);
   }
+}
+
+function saveCommitted() {
+  notifySave();
   void refreshSavedState();
 }
 
@@ -1140,7 +1196,11 @@ async function refreshSavedState() {
   let snapshot;
 
   try {
-    storageConnection ??= createStore().catch((error) => {
+    storageConnection ??= createStore().then(async (store) => {
+      const { awarded } = await store.grantStarterBonus();
+      if (awarded) notifySave();
+      return store;
+    }).catch((error) => {
       storageConnection = undefined;
       throw error;
     });
@@ -1151,7 +1211,7 @@ async function refreshSavedState() {
     if (error.name === 'InvalidStateError') {
       storageConnection = undefined;
       walletStore = undefined;
-      addFundsButton.disabled = true;
+      renderAllowance();
       openPackButton.disabled = true;
     }
 
@@ -1186,8 +1246,7 @@ async function refreshSavedState() {
   storageNotice.hidden = true;
   headerBalance.removeAttribute('title');
   collectionView.querySelector('.collection-unavailable').hidden = true;
-  renderBalance(wallet.balance);
-  addFundsButton.disabled = false;
+  renderWallet(wallet);
   openPackButton.disabled = purchasing;
   if (firstSave || cardsChanged || wallet.opened !== openedPacks) updateCollection(wallet.opened);
   if (firstSave || storageRecovered || cardsChanged || bindersChanged) refreshBinders();
@@ -1216,6 +1275,8 @@ const aboutTrigger = document.querySelector('.about-trigger');
 const aboutDialog = document.getElementById('about-dialog');
 
 aboutTrigger.addEventListener('click', () => {
+  document.getElementById('about-allowance').textContent =
+    `Start with ${formatPrice(starterBonus)} and claim ${formatPrice(dailyAllowance)} each local day in Daily pulls.`;
   document.getElementById('about-price-example').textContent =
     `For example, a 2020 pack costs ${formatPrice(boosterPrice({ year: 2020 }))} in ${pricingYear}.`;
   aboutDialog.showModal();
@@ -1227,5 +1288,7 @@ aboutDialog.querySelector('.dialog-close').addEventListener('click', () => about
 aboutDialog.addEventListener('close', () => aboutTrigger.focus({ preventScroll: true }));
 
 renderRoute();
+renderAllowance();
+setInterval(renderAllowance, 1000);
 loadCatalogue();
 refreshSavedState();

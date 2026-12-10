@@ -1,6 +1,6 @@
 # RIP AND SLEEVE
 
-RIP AND SLEEVE is an unofficial Pokémon booster simulator for desktop and mobile. Browse and filter 159 English booster pools, add fictional play funds, open packs, and reveal your pulls one at a time or all at once. Search your collection, browse automatic nine-pocket set binders, and create custom binders from your owned cards.
+RIP AND SLEEVE is an unofficial Pokémon booster simulator for desktop and mobile. Browse and filter 159 English booster pools, claim fictional play funds, open packs, and reveal your pulls one at a time or all at once. Search your collection, browse automatic nine-pocket set binders, and create custom binders from your owned cards.
 
 ## Screenshots
 
@@ -36,7 +36,9 @@ Open [RIP AND SLEEVE on port 8001](http://127.0.0.1:8001/). Press **Control+C** 
 
 ## Play funds, packs, and saves
 
-- The wallet starts at $0. Top up by $20, $50, or $100 in fictional funds.
+- A fresh save starts with $500 in fictional play funds. Existing saves receive the $500 starter bonus once and keep their balance, pulls, and binders.
+- Open **Daily pulls** to claim $100 once per local calendar day. The first claim is available on day one. Your wallet balance carries forward, and any unclaimed allowance expires at local midnight.
+- If you’re short on play funds, the pack dialog offers the daily claim or shows when it resets. After claiming enough, confirm the purchase on the selected pack.
 - A pack costs $7.00 plus $0.70 for each year since its English release. Current-year and future-dated releases cost $7.00. In 2026, a 2020 pack costs $11.20 and 1999 Base Set costs $25.90.
 - Booster recipes use era-specific slots and estimated pull rates. Supported boosters include a Basic Energy pull outside the advertised count. Card details link to the original scan when available.
 - Each owned finish has its own quantity. Set binders count a card ID once toward completion. Custom binders use the selected order.

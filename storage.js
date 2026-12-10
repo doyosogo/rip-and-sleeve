@@ -2,6 +2,13 @@ const databaseName = 'rip-and-tuck';
 const databaseVersion = 1;
 const initialWallet = { key: 'wallet', balance: 0, opened: 0 };
 
+export const starterBonus = 50000;
+export const dailyAllowance = 10000;
+
+export function localDay(date = new Date()) {
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
 export async function createStore() {
   const database = await new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName, databaseVersion);
@@ -74,25 +81,36 @@ export async function createStore() {
     });
   }
 
-  async function addFunds(amount) {
-    if (![2000, 5000, 10000].includes(amount)) {
-      throw new RangeError('Choose $20, $50, or $100 in play funds.');
-    }
-
+  function updateWallet(update) {
     return transact(['meta'], 'readwrite', (transaction, complete, abort) => {
       const meta = transaction.objectStore('meta');
       const request = meta.get('wallet');
 
       request.onsuccess = () => {
-        const wallet = request.result ?? initialWallet;
-        const next = { ...wallet, balance: wallet.balance + amount };
         try {
-          meta.put(next);
-          complete(next);
+          const wallet = request.result ?? initialWallet;
+          const next = update(wallet);
+          if (next) meta.put(next);
+          complete({ wallet: next ?? wallet, awarded: Boolean(next) });
         } catch (error) {
           abort(error);
         }
       };
+    });
+  }
+
+  function grantStarterBonus() {
+    return updateWallet(wallet => wallet.starterBonusGranted ? undefined : {
+      ...wallet, balance: wallet.balance + starterBonus, starterBonusGranted: true,
+    });
+  }
+
+  function claimDailyAllowance() {
+    return updateWallet(wallet => {
+      const day = localDay();
+      const claims = wallet.dailyClaims ?? [];
+      if (claims.includes(day)) return;
+      return { ...wallet, balance: wallet.balance + dailyAllowance, dailyClaims: [...claims, day] };
     });
   }
 
@@ -163,5 +181,5 @@ export async function createStore() {
     });
   }
 
-  return { snapshot, addFunds, buyPack, writeBinder };
+  return { snapshot, grantStarterBonus, claimDailyAllowance, buyPack, writeBinder };
 }
